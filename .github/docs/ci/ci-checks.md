@@ -1,6 +1,6 @@
 # CI 检查说明
 
-本文档说明 **background-skin（背景图片）** 的 CI 检查规则。工作流定义见 [lint.yml](../../../.github/workflows/lint.yml)，各项检查配置位于仓库根目录的 `.lintrc/`。
+本文档说明 **dsh-wallpaper-sync（背景图片）** 的 CI 检查规则。工作流定义见 [lint.yml](../../../.github/workflows/lint.yml)，各项检查配置位于仓库根目录的 `.lintrc/`。
 
 ## 触发时机与汇总门禁
 

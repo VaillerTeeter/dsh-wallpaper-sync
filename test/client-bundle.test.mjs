@@ -72,7 +72,7 @@ test('built client registers one lazy DSH factory and mounts both settings slots
   runInNewContext(source, sandbox, { filename: 'lib/client.js' });
   assert.equal(registrations.length, 1);
   const definition = registrations[0];
-  assert.equal(definition.id, '@local/background-skin');
+  assert.equal(definition.id, 'dsh-wallpaper-sync');
   assert.equal(typeof definition.factory, 'function');
 
   const react = {
@@ -173,7 +173,7 @@ test('built client registers one lazy DSH factory and mounts both settings slots
     assert.equal(store.getSnapshot().phase, 'idle');
     assert.equal(store.getSnapshot().loaded, true);
     assert.equal(store.getSnapshot().mode, 'custom');
-    assert.equal(tokenOverride.source, '@local/background-skin');
+    assert.equal(tokenOverride.source, 'dsh-wallpaper-sync');
     assert.match(tokenOverride.tokens['--dsw-alias-bg-base'].dark, /rgba\(21, 21, 23/);
     assert.equal(document.documentElement.style.properties['--dsh-bgskin-center-tint'], 'rgba(21, 21, 23, 0.7)');
     assert.match(document.documentElement.style.properties['--dsh-bgskin-other-tint'], /^rgba\(21, 21, 23, 0\.79\d*\)$/);

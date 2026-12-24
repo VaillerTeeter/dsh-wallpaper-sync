@@ -2,7 +2,7 @@
 
 ## Project Name & Purpose
 
-`background-skin` (`@local/background-skin`) is a DeepSeek Harness (DSH) plugin
+`dsh-wallpaper-sync` is a DeepSeek Harness (DSH) plugin
 that changes the background of DSH's own plugin surfaces. It supports a custom
 static image, following the Windows desktop wallpaper, or synchronizing the
 active Wallpaper Engine wallpaper.
@@ -27,7 +27,7 @@ It is not a multi-language example collection.
 ## Key Rules
 
 - **All changes go through feature branches.** Never commit or push to `master`.
-  Git workflow rules are enforced globally by the DSH `git-workflow-guard`
+  Git workflow rules are enforced globally by the DSH `dsh-git-workflow-guard`
   plugin; do not duplicate them in this file.
 - **[README.md](./README.md) is the functional source of truth.** Read its
   appearance, follower, Wallpaper Engine compatibility, security, and packaging
@@ -60,7 +60,7 @@ It is not a multi-language example collection.
 The tree lists every repository file (excluding `.git/`, `node_modules/`, and local temporary caches) with a brief purpose for each file.
 
 ```text
-background-skin/
+dsh-wallpaper-sync/
 ├─ .editorconfig  # EditorConfig rules: UTF-8, LF, 2-space indent; Markdown keeps trailing spaces and GPL LICENSE indentation is unchecked.
 ├─ .gitignore  # Git ignore rules for dependencies, caches, local build/test artifacts, environment files, and OS/IDE files.
 ├─ AGENTS.md  # This agent-facing repository guide and file map.

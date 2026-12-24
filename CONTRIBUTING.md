@@ -15,8 +15,8 @@
 
 ```bash
 # 1. Fork 本仓库到你的账号，然后克隆
-git clone git@github.com:<your-username>/background-skin.git
-cd background-skin
+git clone git@github.com:<your-username>/dsh-wallpaper-sync.git
+cd dsh-wallpaper-sync
 
 # 2. 安装依赖
 npm install
