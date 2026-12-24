@@ -143,6 +143,11 @@ test('built client registers one lazy DSH factory and mounts both settings slots
     assert.equal(appendedStyles[0].attributes['data-dsh-background-skin'], '');
     assert.match(appendedStyles[0].textContent, /html\[data-dsh-bgskin-active\]/);
     assert.match(appendedStyles[0].textContent, /\.dsh-bgskin-section \{/);
+    // DSH's native sidebar scroll fade must not tint the wallpaper surface.
+    assert.match(
+      appendedStyles[0].textContent,
+      /html\[data-dsh-bgskin-active\] \[class~="wtg9ga_scrollFade"\] \{\s*display: none !important;\s*\}/,
+    );
 
     assert.equal(slots.length, 2);
     assert.equal(slots[0].options.name, 'settings.section');

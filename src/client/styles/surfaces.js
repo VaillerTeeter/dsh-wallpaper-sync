@@ -66,6 +66,15 @@ html[data-dsh-bgskin-active] [class~="mP3x-q_sidebarCol"]::after {
   background-attachment: fixed !important;
   opacity: var(--dsh-bgskin-panel-image-alpha) !important;
 }
+/*
+ * DSH fades the bottom 24px of the left navigation into its opaque sidebar
+ * fill with a linear gradient. On the plugin's translucent wallpaper surface
+ * that gradient shows up as a stray band above the footer. Hide this native
+ * fade layer; the scroll viewport still clips rows at the same edge.
+ */
+html[data-dsh-bgskin-active] [class~="wtg9ga_scrollFade"] {
+  display: none !important;
+}
 html[data-dsh-bgskin-active] [class~="mP3x-q_centerCol"],
 html[data-dsh-bgskin-active] [data-dockkit-pane] {
   position: relative !important;
