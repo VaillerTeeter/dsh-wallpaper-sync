@@ -3,7 +3,7 @@ import path from 'node:path';
 import { getActiveWallpaper } from '../wpe/index.js';
 import { publicImage } from './media/metadata.js';
 import { readAppearance } from './storage/appearance.js';
-import { ensureDesktopSnapshot } from './storage/desktop-snapshot.js';
+import { ensureDesktopSnapshot } from './storage/desktopSnapshot.js';
 import { readPreferenceMode } from './storage/preferences.js';
 import { readMeta } from './storage/records.js';
 

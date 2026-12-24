@@ -21,14 +21,14 @@ import {
   WALLPAPER_ENGINE_VENDOR_PATH,
 } from '../shared/endpoints.js';
 import { createAppearanceHandler } from './http/routes/appearance.js';
-import { desktopImageHandler } from './http/routes/desktop-image.js';
+import { desktopImageHandler } from './http/routes/desktopImage.js';
 import { createEventsHandler } from './http/routes/events.js';
 import { createDesktopFollowHandler, createWallpaperEngineFollowHandler } from './http/routes/follow.js';
 import { createImageHandler } from './http/routes/image.js';
 import { createStateHandler } from './http/routes/state.js';
-import { wallpaperEngineAssetsHandler } from './http/routes/wallpaper-engine-assets.js';
-import { createWallpaperEngineInventoryHandler } from './http/routes/wallpaper-engine-inventory.js';
-import { wallpaperEngineVendorHandler } from './http/routes/wallpaper-engine-renderer.js';
+import { wallpaperEngineAssetsHandler } from './http/routes/wallpaperEngineAssets.js';
+import { createWallpaperEngineInventoryHandler } from './http/routes/wallpaperEngineInventory.js';
+import { wallpaperEngineVendorHandler } from './http/routes/wallpaperEngineRenderer.js';
 import { createQueue } from './storage/atomic.js';
 
 export const inject = ['webServer'];

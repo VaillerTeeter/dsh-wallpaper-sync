@@ -1,6 +1,6 @@
 import { homedir } from 'node:os';
 import path from 'node:path';
-import { MIME_EXTENSIONS } from './media/image-format.js';
+import { MIME_EXTENSIONS } from './media/imageFormat.js';
 
 /** Files live under DSH's own data directory, never in the bundle directory. */
 export function storageDirectory() {

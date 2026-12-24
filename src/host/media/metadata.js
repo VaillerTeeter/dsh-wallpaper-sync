@@ -1,7 +1,7 @@
 import { readFile, stat } from 'node:fs/promises';
 import { DESKTOP_IMAGE_PATH, IMAGE_PATH } from '../../shared/endpoints.js';
 import { MAX_DESKTOP_BYTES, MAX_IMAGE_BYTES } from '../../shared/limits.js';
-import { MIME_EXTENSIONS } from './image-format.js';
+import { MIME_EXTENSIONS } from './imageFormat.js';
 
 const VERSION_PATTERN = /^[a-z0-9-]{8,80}$/;
 const FINGERPRINT_PATTERN = /^[a-f0-9]{64}$/;

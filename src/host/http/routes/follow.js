@@ -1,5 +1,5 @@
 import { buildState } from '../../state.js';
-import { removeDesktopSnapshot } from '../../storage/desktop-snapshot.js';
+import { removeDesktopSnapshot } from '../../storage/desktopSnapshot.js';
 import { setFollowMode } from '../../storage/preferences.js';
 import { isOwner, sendJson, sendMethodNotAllowed } from '../respond.js';
 

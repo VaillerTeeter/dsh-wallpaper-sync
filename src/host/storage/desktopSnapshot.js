@@ -3,7 +3,7 @@ import { mkdir, readFile, readdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { MAX_DESKTOP_BYTES } from '../../shared/limits.js';
 import { desktopImagePath, desktopMetaPath, desktopSourcePath, storageDirectory } from '../config.js';
-import { detectMime } from '../media/image-format.js';
+import { detectMime } from '../media/imageFormat.js';
 import { makeVersion, writeAtomic } from './atomic.js';
 import { readDesktopMeta } from './records.js';
 

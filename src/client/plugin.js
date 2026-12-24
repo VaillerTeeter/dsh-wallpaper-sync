@@ -3,9 +3,9 @@ import { EN, ZH } from './i18n/index.js';
 import { createStore } from './state/store.js';
 import { BackgroundIcon } from './ui/BackgroundIcon.js';
 import { BackgroundSection } from './ui/BackgroundSection.js';
-import { installStyles } from './visual/install-styles.js';
-import { createLiveVisual } from './visual/live-visual.js';
-import { createVisual } from './visual/static-visual.js';
+import { installStyles } from './visual/installStyles.js';
+import { createLiveVisual } from './visual/liveVisual.js';
+import { createVisual } from './visual/staticVisual.js';
 
 /** Client plugin API returned from the DSH loader factory. */
 export const inject = ['slots', 'locale', 'theme'];

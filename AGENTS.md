@@ -133,7 +133,7 @@ dsh-wallpaper-sync/
 │  │  ├─ runtime.js  # React runtime injected by DSH via require("react").
 │  │  ├─ i18n/
 │  │  │  ├─ en.js  # English settings-page strings.
-│  │  │  ├─ engine-types.js  # Mapping from WPE project types to i18n keys.
+│  │  │  ├─ engineTypes.js  # Mapping from WPE project types to i18n keys.
 │  │  │  ├─ index.js  # i18n exports and lookup entry.
 │  │  │  └─ zh.js  # Chinese settings-page strings.
 │  │  ├─ model/
@@ -152,9 +152,9 @@ dsh-wallpaper-sync/
 │  │  │  ├─ BackgroundIcon.js  # Settings navigation icon component.
 │  │  │  └─ BackgroundSection.js  # Full interactive settings-page component.
 │  │  └─ visual/
-│  │     ├─ install-styles.js  # Mounts and removes the plugin stylesheet.
-│  │     ├─ live-visual.js  # Single active WPE layer: hidden preload, atomic first-frame switch, and failure fallback.
-│  │     ├─ static-visual.js  # Layered painting for static/fallback wallpapers.
+│  │     ├─ installStyles.js  # Mounts and removes the plugin stylesheet.
+│  │     ├─ liveVisual.js  # Single active WPE layer: hidden preload, atomic first-frame switch, and failure fallback.
+│  │     ├─ staticVisual.js  # Layered painting for static/fallback wallpapers.
 │  │     └─ tokens.js  # Theme-token overrides, light/dark surfaces, and body attribute list.
 │  ├─ host/
 │  │  ├─ config.js  # DSH storage paths, snapshot paths, and Windows wallpaper source paths.
@@ -165,22 +165,22 @@ dsh-wallpaper-sync/
 │  │  │  ├─ respond.js  # JSON responses, 405 handling, and owner permission checks.
 │  │  │  └─ routes/
 │  │  │     ├─ appearance.js  # PUT /appearance route.
-│  │  │     ├─ desktop-image.js  # GET/HEAD /desktop-image routes.
+│  │  │     ├─ desktopImage.js  # GET/HEAD /desktop-image routes.
 │  │  │     ├─ events.js  # /events route: file watching, fallback stat polling, and SSE.
 │  │  │     ├─ follow.js  # /desktop and /wallpaper-engine follow-switch routes.
 │  │  │     ├─ image.js  # GET/HEAD/PUT/DELETE /image routes.
 │  │  │     ├─ state.js  # GET /state route.
-│  │  │     ├─ wallpaper-engine-assets.js  # WPE asset-serving HTTP route.
-│  │  │     ├─ wallpaper-engine-inventory.js  # WPE inventory HTTP route.
-│  │  │     └─ wallpaper-engine-renderer.js  # WPE renderer HTTP route.
+│  │  │     ├─ wallpaperEngineAssets.js  # WPE asset-serving HTTP route.
+│  │  │     ├─ wallpaperEngineInventory.js  # WPE inventory HTTP route.
+│  │  │     └─ wallpaperEngineRenderer.js  # WPE renderer HTTP route.
 │  │  ├─ media/
-│  │  │  ├─ image-format.js  # Content-based PNG/JPEG/WebP detection, animated-image rejection, and filename sanitizing.
+│  │  │  ├─ imageFormat.js  # Content-based PNG/JPEG/WebP detection, animated-image rejection, and filename sanitizing.
 │  │  │  └─ metadata.js  # Image metadata normalization, validation, and public descriptors.
 │  │  └─ storage/
 │  │     ├─ appearance.js  # Reads/writes appearance.json and migrates legacy transparency values.
 │  │     ├─ atomic.js  # Serial queue, versioning, and temp-file-plus-rename atomic writes.
-│  │     ├─ custom-image.js  # Saves, replaces, clears the custom image, and performs full background reset.
-│  │     ├─ desktop-snapshot.js  # Reads Windows TranscodedWallpaper and keeps versioned desktop snapshots.
+│  │     ├─ customImage.js  # Saves, replaces, clears the custom image, and performs full background reset.
+│  │     ├─ desktopSnapshot.js  # Reads Windows TranscodedWallpaper and keeps versioned desktop snapshots.
 │  │     ├─ preferences.js  # Reads/writes preference.json and switches mutually exclusive follow modes.
 │  │     └─ records.js  # Reads stored metadata for the custom image and desktop snapshot.
 │  ├─ shared/
