@@ -29,7 +29,7 @@
 
 设置页另有一个独立的 **同步 Wallpaper Engine** 开关，用来指定同步本机 Wallpaper Engine 当前选中的壁纸。打开后会只读扫描并识别当前源，不会修改 Wallpaper Engine 的配置、壁纸文件或播放列表。
 
-**源发现**：在 Windows 上从注册表找 Steam，再解析 `libraryfolders.vdf` 覆盖各 Steam 库，定位 `wallpaper_engine` 安装目录和 AppID `431960` 的工坊内容；读取安装目录 `config.json` 中当前用户配置的 `general.wallpaperconfig.selectedwallpapers`（优先 `Monitor0`，否则取编号最小的显示器项）里的 `file`。同一张壁纸的工坊目录会一并作为资源根；活动项被移动或删除时，会按工坊 ID 在各库重新定位。非标准安装可用环境变量 `DSH_WPE_INSTALL_DIR`、`DSH_WPE_STEAM_ROOT`、`DSH_WPE_WORKSHOP_ROOTS`、`DSH_WPE_PROFILE` 覆盖，其他操作系统不会自动发现 WPE。
+**源发现**：在 Windows 上从注册表找 Steam，再解析 `libraryfolders.vdf` 覆盖各 Steam 库，定位 `wallpaper_engine` 安装目录和 AppID `431960` 的工坊内容；读取安装目录 `config.json` 中当前用户配置的 `general.wallpaperconfig.selectedwallpapers`（优先 `Monitor0`，否则取编号最小的显示器项）里的 `file`。手动切换壁纸会写回这里，而播放列表的定时轮换和「下一张壁纸」只写入安装目录 `bin/playliststate.bin`：插件会以只读方式解析该状态文件中 `wallpaperconfig` 段对应显示器的当前壁纸，并与 `config.json` 的记录合并，两处记录中最近实际变化的一方生效；另一份文件之后即使被重写、仍带着旧路径，也不会把旧壁纸顶回来。状态文件缺失、版本不认识或解析失败时，仍只使用 `config.json`。同一张壁纸的工坊目录会一并作为资源根；活动项被移动或删除时，会按工坊 ID 在各库重新定位。非标准安装可用环境变量 `DSH_WPE_INSTALL_DIR`、`DSH_WPE_STEAM_ROOT`、`DSH_WPE_WORKSHOP_ROOTS`、`DSH_WPE_PROFILE` 覆盖，其他操作系统不会自动发现 WPE。
 
 **类型适配**（内置 [WebWallGL 3.4.0](vendor/webwallgl.LICENSE.txt)，MIT 许可）：
 
@@ -52,7 +52,7 @@
 
 - 只接受静态 JPG、PNG 和 WebP 图片，最大 20 MB；按文件内容识别格式，GIF 和动态图会被拒绝，避免背景动来动去。
 - **跟随桌面壁纸** 只同步 Windows 提供的静态壁纸画面（系统生成的静态转码画面，也包含壁纸引擎写入的静态替代画面），作为静态图片使用；它不能捕获壁纸引擎实时渲染的动画场景、视频、网页或交互画面。该选项依赖 Windows，在其他系统上或读不到静态壁纸时不会显示图片。
-- **同步 Wallpaper Engine** 支持场景/视频/网页的实时背景与预设图片的静态显示，鼠标交互不接入（动态层 `pointer-events: none`）；实际效果取决于 WebGL2/GPU 与网页能力。两种跟随模式不能同时开启，偏好保存在本机 `preference.json` 中（`desktop` 或 `wallpaper-engine`）。多显示器当前优先使用 `Monitor0`，未按 DSH 所在屏幕自动匹配；WPE 的实时播放列表轮换若未写回当前用户配置，也可能需要重新选择或刷新后才会更新。
+- **同步 Wallpaper Engine** 支持场景/视频/网页的实时背景与预设图片的静态显示，鼠标交互不接入（动态层 `pointer-events: none`）；实际效果取决于 WebGL2/GPU 与网页能力。两种跟随模式不能同时开启，偏好保存在本机 `preference.json` 中（`desktop` 或 `wallpaper-engine`）。多显示器当前优先使用 `Monitor0`，未按 DSH 所在屏幕自动匹配；播放列表定时轮换、手动切换和「下一张壁纸」都会在约 1 秒内同步。`bin/playliststate.bin` 是 Wallpaper Engine 未公开的二进制状态文件，当前支持其 `PLPV0008` 格式；若 Wallpaper Engine 更新后更改了该格式，自动轮换会回退为只跟随 `config.json` 中写回的手动选择，直到插件适配新格式。
 - 图片保存在这台电脑的 DSH 数据目录下，不会上传网络；不会修改你的主题、字体或布局设置。
 - 有背景图时，壁纸只铺在插件作用区域：中间内容区、左侧边栏、右侧停靠面板、中间标题栏和底部状态栏。窗口顶部标题栏保持 DSH 默认外观，不铺壁纸。中间内容区由不透明度滑块控制实度，其余在范围内的区域（包括左右侧边栏）自动比它高 10 个百分点（更实，上限 100%），不需要单独设置。左侧边栏的磨砂放到它的 `::before` 背景层，不把 `backdrop-filter` 加到栏本身，以免影响栏内使用视口固定定位的 Windows 折叠/新会话按钮。去掉 Windows 内容区左上角的大圆角；原有分界线以及卡片、按钮的正常样式保持不变。宿主左侧边栏导航底部的原生滚动渐隐层（24px 渐变到不透明侧栏底色）在插件启用时隐藏，不会在壁纸上叠出一条渐变带。
 - 每个作用区域从后到前是：原始壁纸（按淡化减弱）→ 若开启亚克力则由 `backdrop-filter` 模糊 → 半透明主题底色（不透明度控制）→ 清晰的壁纸层（显现强度 = 100% − 淡化）→ 界面内容。因此清晰图片本身不会被整体模糊；亚克力只影响从底色后透出的部分。不透明度 100% 时底色完全不透明，背后的壁纸不再透出，和 Windows Terminal 的 `opacity: 100` 一样不会再看到背后的模糊，但表面清晰壁纸仍按淡化显示。中间标题栏和底部状态栏的额外 10 个百分点按实际壁纸透出量重新计算叠层，因此它们和左右侧边栏保持相同的最终壁纸显现程度，不会把清晰图二次压淡。

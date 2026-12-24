@@ -195,6 +195,7 @@ background-skin/
 │     ├─ inventory.js  # Builds WPE project inventory statistics.
 │     ├─ paths.js  # File/directory probing, safe relative paths, and extension helpers.
 │     ├─ profiles.js  # Selects the user profile, reads selectedwallpapers, and locates project directories.
+│     ├─ playlist.js  # Read-only parser for WPE's bin/playliststate.bin, which records the active playlist-rotated wallpaper.
 │     ├─ projects.js  # Project type detection, main file/preset image selection, public descriptors, and lookup by id.
 │     ├─ renderer.js  # Serves the patched WebWallGL build found under vendor/ from src/wpe.
 │     └─ respond.js  # Plain-text WPE error responses.
@@ -204,6 +205,7 @@ background-skin/
 │  ├─ host-behavior.test.mjs  # Exercises Host routes for custom image, appearance, desktop snapshot, and reset behavior.
 │  ├─ host-routes.test.mjs  # Checks the Host entry DSH contract and preserved route table.
 │  ├─ manifest.test.mjs  # Checks package exports resolve to shipped files and manifest consistency.
+│  ├─ wpe-playlist.test.mjs  # Tests playlist rotation sync, PLPV0008 parsing, multi-monitor resolution, and config fallback.
 │  └─ wpe.test.mjs  # Tests WPE discovery, project typing, inventory, and read-only asset serving.
 └─ vendor/
    ├─ WEBWALLGL_PATCH.md  # Notes for the local WebWallGL patch disabling camera mouse parallax and shake.
