@@ -1,0 +1,3 @@
+- insert:
+    - id: background-skin
+      name: '@local/background-skin'
