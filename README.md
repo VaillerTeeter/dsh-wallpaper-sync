@@ -62,3 +62,104 @@
 - **轨迹**和**统计**这两类密集数据页也跟随中间内容区的外观设置，但不再把表格直接铺在壁纸上：两者使用与卡片一致的平坦半透明表面（一层同色调底色，略微更实）保证小字可读；轨迹页原先不透明的纯白底会被透掉，由这层表面替代。表头是接近实色的同色调平面，滚动时行内容不会从表头文字下方透出来。
 - 界面底色会跟随 DSH 的浅色、深色外观切换。
 - 插件只负责背景图片、桌面静态跟随、Wallpaper Engine 当前壁纸同步，以及作用范围内的亚克力、不透明度和壁纸淡化。
+
+## 源码结构
+
+根目录只保留插件清单、加载声明、说明和第三方资源；插件图标收在 `assets/`，元数据在 `locale/`，自研的可执行代码全部位于 `src/`。
+
+```text
+background-skin/
+├─ package.json                 # 清单：exports 指向 src/index.js 和 lib/client.js
+├─ cordis.patch.yml             # DSH 加载声明
+├─ README.md                    # 使用说明与源码结构
+├─ assets/icon.svg              # 插件图标，由 package.json 的 exports["./icon"] 导出
+├─ locale/                      # 插件列表/详情页使用的中英文元数据
+├─ vendor/                      # 第三方 WebWallGL、许可证、本地补丁说明
+├─ scripts/build-client.mjs     # 用 esbuild 把 src/client 打成单文件浏览器产物
+├─ lib/client.js                # 构建产物；由 npm run build 生成，不要手改
+├─ src/
+│  ├─ index.js                  # Host 入口：导出 inject、apply 及共享常量
+│  ├─ shared/
+│  │  ├─ endpoints.js           # Host 与 Client 共用的接口路径
+│  │  ├─ appearance.js          # 不透明度/淡化默认值、范围与纯函数
+│  │  └─ limits.js              # 图片/桌面快照大小上限与格式列表
+│  ├─ host/
+│  │  ├─ plugin.js              # apply(ctx)：创建队列并注册全部 HTTP 路由
+│  │  ├─ config.js              # DSH 存储目录、快照路径、Windows 壁纸源路径
+│  │  ├─ state.js               # buildState：汇总自定义、桌面、WPE 与外观状态
+│  │  ├─ media/
+│  │  │  ├─ image-format.js     # 按字节识别 PNG/JPEG/WebP、拒绝动态图、文件名清洗
+│  │  │  └─ metadata.js         # 图片元数据规范化、校验与公共描述
+│  │  ├─ storage/
+│  │  │  ├─ atomic.js           # 串行队列、版本号、临时文件+改名原子写入
+│  │  │  ├─ records.js          # 读取自定义图片/桌面快照的元数据
+│  │  │  ├─ preferences.js      # 跟随模式 preference.json 的读写与互斥切换
+│  │  │  ├─ appearance.js       # appearance.json 的读写、旧 transparency 迁移
+│  │  │  ├─ desktop-snapshot.js # 读取 Windows TranscodedWallpaper 并保留版本化快照
+│  │  │  └─ custom-image.js     # 保存/替换/清空自定义图片及整套背景重置
+│  │  └─ http/
+│  │     ├─ respond.js          # JSON 响应、405、owner 权限判断
+│  │     ├─ bodies.js           # 图片与小 JSON 请求体读取及上限
+│  │     └─ routes/
+│  │        ├─ state.js         # GET /state
+│  │        ├─ image.js         # GET/HEAD/PUT/DELETE /image
+│  │        ├─ follow.js        # /desktop 与 /wallpaper-engine 的跟随开关
+│  │        ├─ appearance.js    # PUT /appearance
+│  │        ├─ desktop-image.js # GET/HEAD /desktop-image
+│  │        ├─ events.js        # /events：文件监听、兜底 stat、SSE
+│  │        ├─ wallpaper-engine-inventory.js
+│  │        ├─ wallpaper-engine-assets.js
+│  │        └─ wallpaper-engine-renderer.js
+│  ├─ wpe/
+│  │  ├─ index.js               # WPE 模块对外门面
+│  │  ├─ discovery.js           # 注册表/Steam 库/环境变量覆盖与发现缓存
+│  │  ├─ profiles.js            # 选择用户配置、读取 selectedwallpapers、定位工程目录
+│  │  ├─ projects.js            # 工程类型识别、主文件/预设图、公开描述、按 id 定位
+│  │  ├─ active.js              # 当前活动壁纸
+│  │  ├─ inventory.js           # 工程统计清单
+│  │  ├─ assets.js              # 鉴权后的工坊资源服务、Range、realpath 防逃逸、CSP
+│  │  ├─ renderer.js            # 提供带补丁的 WebWallGL（从 src/wpe 找 ../../vendor）
+│  │  ├─ paths.js               # 文件/目录探测、安全相对路径、扩展名工具
+│  │  └─ respond.js             # WPE 纯文本错误响应
+│  └─ client/
+│     ├─ index.js               # 唯一调用 __ModuleLoader__.load 的加载器适配层
+│     ├─ plugin.js              # 浏览器端 apply：注册文案、样式、槽位、同步与视觉
+│     ├─ constants.js           # 客户端常量及共享常量转出口
+│     ├─ runtime.js             # 从 DSH require('react') 注入的 React 运行时
+│     ├─ i18n/
+│     │  ├─ zh.js / en.js       # 设置页中英文文案
+│     │  ├─ engine-types.js     # WPE 类型到文案 key 的映射
+│     │  └─ index.js
+│     ├─ model/                 # 无副作用的响应解析与规范化
+│     │  ├─ appearance.js       # 外观值归一化
+│     │  ├─ image.js            # 图片描述与 URL 规范化
+│     │  ├─ engine.js           # WPE 引擎描述与 URL 边界检查
+│     │  └─ state.js            # parsePayload、忙碌阶段、错误码映射
+│     ├─ services/http.js       # 同源 JSON 请求封装
+│     ├─ state/store.js         # 客户端状态机：加载、上传、跟随、外观节流保存
+│     ├─ styles/
+│     │  ├─ surfaces.js         # 壁纸/亚克力/实时层/消息卡片/表格样式
+│     │  └─ settings.js         # 设置页控件样式
+│     ├─ visual/
+│     │  ├─ tokens.js           # 主题 token 覆盖、浅深色表面、body 属性清单
+│     │  ├─ static-visual.js    # 静态/回退壁纸的分层绘制
+│     │  ├─ live-visual.js      # 单活动 WPE 层：隐藏预加载、首帧原子切换、失败回退
+│     │  └─ install-styles.js   # 挂载/移除样式表
+│     └─ ui/
+│        ├─ BackgroundIcon.js   # 设置导航图标组件
+│        └─ BackgroundSection.js# 设置页完整交互组件
+└─ test/                        # node:test：路由、存储、WPE、模型、产物冒烟
+```
+
+### 开发与验证
+
+需要 Node.js 与 npm。`esbuild` 只是开发依赖；安装到 DSH 的 `tgz` 已包含构建好的 `lib/client.js`，运行时不需要安装依赖或再构建。
+
+```powershell
+npm install
+npm run build   # 修改 src/client 后重建 lib/client.js
+npm test        # 先构建，再运行 Host/WPE/客户端模型与 bundle 冒烟测试
+npm pack        # prepack 会自动构建；files 只打包运行所需文件
+```
+
+Host 端（`src/index.js`、`src/host/`、`src/wpe/`、`src/shared/`）由 Node 直接加载 ESM，改完即可被 DSH 重新组合加载。浏览器端 `src/client/` 是多个源模块，必须经构建合并为唯一的 `lib/client.js`，其中只有入口模块调用 `window.__ModuleLoader__.load`。`package.json` 的 `exports["./client"]` 必须指向这个构建产物，不能改成未打包的源文件。测试和构建脚本不会进入安装包。

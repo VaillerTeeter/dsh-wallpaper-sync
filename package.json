@@ -1,26 +1,34 @@
 {
   "name": "@local/background-skin",
-  "version": "1.8.4",
+  "version": "1.8.6",
   "private": true,
   "description": "Set a background image for DSH, follow the Windows desktop, or live-render the active Wallpaper Engine scene, video, web wallpaper, or preset picture.",
   "type": "module",
   "exports": {
-    ".": "./index.js",
-    "./client": "./client.js",
+    ".": "./src/index.js",
+    "./client": "./lib/client.js",
     "./locale/*.json": "./locale/*.json",
-    "./icon": "./icon.svg"
+    "./icon": "./assets/icon.svg"
+  },
+  "scripts": {
+    "build": "node scripts/build-client.mjs",
+    "pretest": "npm run build",
+    "test": "node --test --test-isolation=none --test-concurrency=1",
+    "prepack": "npm run build"
   },
   "files": [
-    "index.js",
-    "wpe.js",
-    "client.js",
+    "src/index.js",
+    "src/host",
+    "src/wpe",
+    "src/shared",
+    "lib/client.js",
     "vendor/webwallgl.global.min.js",
     "vendor/webwallgl.LICENSE.txt",
     "vendor/WEBWALLGL_PATCH.md",
     "cordis.patch.yml",
     "README.md",
     "locale/*.json",
-    "icon.svg"
+    "assets/icon.svg"
   ],
   "engines": {
     "dsh": "^0.3.0-rc.4"
@@ -33,5 +41,8 @@
       "platform": "web",
       "immediately": true
     }
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
   }
 }

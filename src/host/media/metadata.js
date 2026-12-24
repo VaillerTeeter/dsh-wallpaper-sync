@@ -1,0 +1,80 @@
+import { readFile, stat } from 'node:fs/promises';
+import { DESKTOP_IMAGE_PATH, IMAGE_PATH } from '../../shared/endpoints.js';
+import { MAX_DESKTOP_BYTES, MAX_IMAGE_BYTES } from '../../shared/limits.js';
+import { MIME_EXTENSIONS } from './image-format.js';
+
+const VERSION_PATTERN = /^[a-z0-9-]{8,80}$/;
+const FINGERPRINT_PATTERN = /^[a-f0-9]{64}$/;
+
+export function publicImage(meta, kind = 'custom') {
+  const route = kind === 'desktop' ? DESKTOP_IMAGE_PATH : IMAGE_PATH;
+  return {
+    kind,
+    version: meta.version,
+    url: `${route}?v=${encodeURIComponent(meta.version)}`,
+    mime: meta.mime,
+    name: meta.name,
+    bytes: meta.bytes,
+    updatedAt: meta.updatedAt,
+  };
+}
+
+export function normalizeMeta(value, maxBytes = MAX_IMAGE_BYTES) {
+  if (value === null || typeof value !== 'object') return null;
+  const { version, mime, name, bytes, updatedAt } = value;
+  if (typeof version !== 'string' || !VERSION_PATTERN.test(version)) return null;
+  if (typeof mime !== 'string' || MIME_EXTENSIONS[mime] === undefined) return null;
+  if (!Number.isSafeInteger(bytes) || bytes <= 0 || bytes > maxBytes) return null;
+  return {
+    version,
+    mime,
+    name: typeof name === 'string' ? name.slice(0, 160) : '',
+    bytes,
+    updatedAt: typeof updatedAt === 'string' ? updatedAt : '',
+  };
+}
+
+export function normalizeDesktopMeta(value) {
+  const base = normalizeMeta(value, MAX_DESKTOP_BYTES);
+  if (base === null) return null;
+  if (typeof value.fingerprint !== 'string' || !FINGERPRINT_PATTERN.test(value.fingerprint)) return null;
+  if (typeof value.sourceMtimeMs !== 'number' || !Number.isFinite(value.sourceMtimeMs)) return null;
+  if (!Number.isSafeInteger(value.sourceSize) || value.sourceSize <= 0 || value.sourceSize > MAX_DESKTOP_BYTES) return null;
+  return {
+    ...base,
+    fingerprint: value.fingerprint,
+    sourceMtimeMs: value.sourceMtimeMs,
+    sourceSize: value.sourceSize,
+  };
+}
+
+/**
+ * Read metadata only when its backing image still exists and stays inside the
+ * expected size. A missing/corrupt record behaves like an absent wallpaper.
+ */
+export async function readStoredMeta(metaFile, resolveImage, maxBytes, parseMeta) {
+  let source;
+  try {
+    source = await readFile(metaFile, 'utf8');
+  } catch (error) {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(source);
+  } catch {
+    return null;
+  }
+  const meta = parseMeta(parsed, maxBytes);
+  if (meta === null) return null;
+  let info;
+  try {
+    info = await stat(resolveImage(meta));
+  } catch (error) {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  }
+  if (!info.isFile() || info.size <= 0 || info.size > maxBytes) return null;
+  return { ...meta, bytes: info.size };
+}
