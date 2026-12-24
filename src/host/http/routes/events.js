@@ -1,6 +1,7 @@
 import { watch } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
+
 import { desktopSourcePath } from '../../config.js';
 import { isOwner, sendJson, sendMethodNotAllowed } from '../respond.js';
 
@@ -11,9 +12,11 @@ const SSE_FALLBACK_MS = 2000;
  * directory watcher normally wakes the client within a fraction of a second;
  * a stat fallback catches missed events, and the client keeps its own fast
  * polling fallback for reconnects.
+ * @param root0
+ * @param root0.eventStreams
  */
 export function createEventsHandler({ eventStreams }) {
-  const eventsHandler = async (req, res, peer) => {
+  return async (req, res, peer) => {
     if (!isOwner(peer)) {
       sendJson(res, 403, { code: 'forbidden' });
       return;
@@ -28,7 +31,9 @@ export function createEventsHandler({ eventStreams }) {
     res.setHeader('connection', 'keep-alive');
     res.setHeader('x-accel-buffering', 'no');
     res.setHeader('x-content-type-options', 'nosniff');
-    if (typeof res.flushHeaders === 'function') res.flushHeaders();
+    if (typeof res.flushHeaders === 'function') {
+      res.flushHeaders();
+    }
     res.write('retry: 2000\n\n');
 
     let closed = false;
@@ -41,17 +46,29 @@ export function createEventsHandler({ eventStreams }) {
     let lastSize = null;
 
     const sendUpdate = () => {
-      if (closed || res.writableEnded) return;
+      if (closed || res.writableEnded) {
+        return;
+      }
       res.write(`event: update\ndata: ${Date.now()}\n\n`);
     };
 
     const cleanup = () => {
-      if (closed) return;
+      if (closed) {
+        return;
+      }
       closed = true;
-      if (debounce !== null) clearTimeout(debounce);
-      if (followUp !== null) clearTimeout(followUp);
-      if (fallback !== null) clearInterval(fallback);
-      if (keepAlive !== null) clearInterval(keepAlive);
+      if (debounce !== null) {
+        clearTimeout(debounce);
+      }
+      if (followUp !== null) {
+        clearTimeout(followUp);
+      }
+      if (fallback !== null) {
+        clearInterval(fallback);
+      }
+      if (keepAlive !== null) {
+        clearInterval(keepAlive);
+      }
       if (watcher !== null) {
         try {
           watcher.close();
@@ -61,7 +78,9 @@ export function createEventsHandler({ eventStreams }) {
         watcher = null;
       }
       eventStreams.delete(cleanup);
-      if (!res.writableEnded) res.end();
+      if (!res.writableEnded) {
+        res.end();
+      }
     };
 
     eventStreams.add(cleanup);
@@ -70,12 +89,18 @@ export function createEventsHandler({ eventStreams }) {
     req.on('aborted', cleanup);
 
     const notify = () => {
-      if (closed || res.writableEnded) return;
+      if (closed || res.writableEnded) {
+        return;
+      }
       sendUpdate();
     };
     const scheduleNotify = (delay = 70) => {
-      if (closed || res.writableEnded) return;
-      if (debounce !== null) clearTimeout(debounce);
+      if (closed || res.writableEnded) {
+        return;
+      }
+      if (debounce !== null) {
+        clearTimeout(debounce);
+      }
       if (followUp !== null) {
         clearTimeout(followUp);
         followUp = null;
@@ -100,7 +125,11 @@ export function createEventsHandler({ eventStreams }) {
       const sourceName = path.basename(source).toLowerCase();
       try {
         watcher = watch(path.dirname(source), { persistent: false }, (_event, filename) => {
-          if (filename !== null && filename !== undefined && String(filename).toLowerCase() !== sourceName) {
+          if (
+            filename !== null &&
+            filename !== undefined &&
+            String(filename).toLowerCase() !== sourceName
+          ) {
             return;
           }
           scheduleNotify(60);
@@ -118,26 +147,33 @@ export function createEventsHandler({ eventStreams }) {
       }
 
       const checkSource = async () => {
-        if (closed || res.writableEnded) return;
+        if (closed || res.writableEnded) {
+          return;
+        }
         try {
           const info = await stat(source);
           if (info.mtimeMs !== lastMtimeMs || info.size !== lastSize) {
             const initialObservation = lastMtimeMs === null && lastSize === null;
             lastMtimeMs = info.mtimeMs;
             lastSize = info.size;
-            if (!initialObservation) scheduleNotify(30);
+            if (!initialObservation) {
+              scheduleNotify(30);
+            }
           }
         } catch {
           // A missing or transient wallpaper is retried by the next stat tick.
         }
       };
       void checkSource();
-      fallback = setInterval(() => { void checkSource(); }, SSE_FALLBACK_MS);
+      fallback = setInterval(() => {
+        void checkSource();
+      }, SSE_FALLBACK_MS);
     }
 
     keepAlive = setInterval(() => {
-      if (!closed && !res.writableEnded) res.write(': keep-alive\n\n');
-    }, 15000);
+      if (!closed && !res.writableEnded) {
+        res.write(': keep-alive\n\n');
+      }
+    }, 15_000);
   };
-  return eventsHandler;
 }

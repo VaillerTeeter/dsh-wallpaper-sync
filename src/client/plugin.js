@@ -17,20 +17,36 @@ export function apply(ctx) {
   const t = ctx.locale.bind(NS);
   const store = createStore();
   const visual = createVisual(ctx);
-  const liveVisual = createLiveVisual((status) => { store.reportEngineStatus(status); });
+  const liveVisual = createLiveVisual((status) => {
+    store.reportEngineStatus(status);
+  });
 
   ctx.effect(() => {
     const offStore = store.subscribe(() => {
       const current = store.getSnapshot();
-      if (!current.loaded) return;
-      const live = current.mode === 'wallpaper-engine' && current.engine !== null && current.engine.live === true;
-      const fallback = current.image || (live && current.engine.previewUrl
-        ? { url: current.engine.previewUrl }
-        : null);
-      visual.setAppearance(fallback || (live ? { url: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==' } : null), current);
+      if (!current.loaded) {
+        return;
+      }
+      const live =
+        current.mode === 'wallpaper-engine' &&
+        current.engine !== null &&
+        current.engine.live === true;
+      const fallback =
+        current.image ||
+        (live && current.engine.previewUrl ? { url: current.engine.previewUrl } : null);
+      visual.setAppearance(
+        fallback ||
+          (live
+            ? { url: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==' }
+            : null),
+        current,
+      );
       liveVisual.show(current.mode === 'wallpaper-engine' ? current.engine : null);
     });
-    const offTheme = ctx.on('theme/change', () => { visual.refresh(); liveVisual.refresh(); });
+    const offTheme = ctx.on('theme/change', () => {
+      visual.refresh();
+      liveVisual.refresh();
+    });
     return () => {
       offTheme();
       offStore();
@@ -50,14 +66,18 @@ export function apply(ctx) {
       }
     };
     const syncSource = () => {
-      if (closed) return;
+      if (closed) {
+        return;
+      }
       const current = store.getSnapshot();
-      const shouldListen = current.loaded
-        && (current.mode === 'desktop' || current.mode === 'wallpaper-engine');
+      const shouldListen =
+        current.loaded && (current.mode === 'desktop' || current.mode === 'wallpaper-engine');
       if (shouldListen && source === null && typeof EventSource !== 'undefined') {
         try {
           source = new EventSource(EVENTS_PATH);
-          source.addEventListener('update', () => { void store.refreshDesktop(); });
+          source.addEventListener('update', () => {
+            void store.refreshDesktop();
+          });
         } catch {
           source = null;
         }
@@ -66,7 +86,9 @@ export function apply(ctx) {
       }
     };
     const offStore = store.subscribe(syncSource);
-    const timer = setInterval(() => { void store.refreshDesktop(); }, DESKTOP_POLL_MS);
+    const timer = setInterval(() => {
+      void store.refreshDesktop();
+    }, DESKTOP_POLL_MS);
     syncSource();
     return () => {
       closed = true;
@@ -76,20 +98,30 @@ export function apply(ctx) {
     };
   }, 'background-skin: desktop wallpaper sync');
 
-  ctx.slots.inject('settings.section', () => ctx.slots.register({
-    name: 'settings.section',
-    id: 'background-skin',
-    order: 5,
-    label: () => t('nav'),
-    locale: NS,
-    inject: () => ({ store }),
-  }, BackgroundSection));
+  ctx.slots.inject('settings.section', () =>
+    ctx.slots.register(
+      {
+        name: 'settings.section',
+        id: 'background-skin',
+        order: 5,
+        label: () => t('nav'),
+        locale: NS,
+        inject: () => ({ store }),
+      },
+      BackgroundSection,
+    ),
+  );
 
-  ctx.slots.inject('settings.section.icon', () => ctx.slots.register({
-    name: 'settings.section.icon',
-    id: 'background-skin',
-    order: 5,
-  }, BackgroundIcon));
+  ctx.slots.inject('settings.section.icon', () =>
+    ctx.slots.register(
+      {
+        name: 'settings.section.icon',
+        id: 'background-skin',
+        order: 5,
+      },
+      BackgroundIcon,
+    ),
+  );
 
   void store.load();
 }

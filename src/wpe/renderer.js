@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
 import { fail } from './respond.js';
 
 /** Resolved from this module (src/wpe) to the bundle's top-level vendor/. */
@@ -13,17 +14,25 @@ export async function serveWebWallGl(req, res, fileName = 'webwallgl.global.min.
     fail(res, 405, 'Method not allowed');
     return;
   }
-  if (fileName !== 'webwallgl.global.min.js') { fail(res, 404, 'Not found'); return; }
+  if (fileName !== 'webwallgl.global.min.js') {
+    fail(res, 404, 'Not found');
+    return;
+  }
   try {
-    if (vendorCache === null) vendorCache = await readFile(path.join(VENDOR_DIR, fileName));
+    if (vendorCache === null) {
+      vendorCache = await readFile(path.join(VENDOR_DIR, fileName));
+    }
     res.writeHead(200, {
       'content-type': 'text/javascript; charset=utf-8',
       'content-length': String(vendorCache.length),
       'cache-control': 'public, max-age=86400',
       'x-content-type-options': 'nosniff',
     });
-    if (req.method === 'HEAD') res.end();
-    else res.end(vendorCache);
+    if (req.method === 'HEAD') {
+      res.end();
+    } else {
+      res.end(vendorCache);
+    }
   } catch {
     fail(res, 500, 'Renderer asset unavailable');
   }

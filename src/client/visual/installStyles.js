@@ -4,8 +4,10 @@ import { SURFACE_STYLES } from '../styles/surfaces.js';
 /** Mount the plugin's stylesheet once and remove it on plugin unload. */
 export function installStyles() {
   const style = document.createElement('style');
-  style.setAttribute('data-dsh-background-skin', '');
+  style.dataset.dshBackgroundSkin = '';
   style.textContent = `${SURFACE_STYLES}${SETTINGS_STYLES}`;
-  document.head.appendChild(style);
-  return () => { style.remove(); };
+  document.head.append(style);
+  return () => {
+    style.remove();
+  };
 }

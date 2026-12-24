@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+
 import * as host from '../src/index.js';
 
 test('Host entry re-exports the DSH contract and keeps the original route table', () => {
@@ -51,11 +52,17 @@ test('Host entry re-exports the DSH contract and keeps the original route table'
       { kind: 'exact', path: '/api/background-skin/wallpaper-engine', auth: 'required' },
       { kind: 'exact', path: '/api/background-skin/wallpaper-engine/inventory', auth: 'required' },
       { kind: 'prefix', path: '/api/background-skin/wallpaper-engine/assets', auth: 'required' },
-      { kind: 'exact', path: '/api/background-skin/wallpaper-engine/webwallgl.js', auth: 'required' },
+      {
+        kind: 'exact',
+        path: '/api/background-skin/wallpaper-engine/webwallgl.js',
+        auth: 'required',
+      },
       { kind: 'exact', path: '/api/background-skin/desktop-image', auth: 'required' },
       { kind: 'exact', path: '/api/background-skin/events', auth: 'required' },
       { kind: 'exact', path: '/api/background-skin/appearance', auth: 'required' },
     ],
   );
-  for (const registration of registrations) assert.equal(typeof registration.handler, 'function');
+  for (const registration of registrations) {
+    assert.equal(typeof registration.handler, 'function');
+  }
 });

@@ -1,10 +1,18 @@
 import { mkdir, rm } from 'node:fs/promises';
+
 import { imagePath, preferencePath, statePath, storageDirectory } from '../config.js';
+
 import { makeVersion, writeAtomic } from './atomic.js';
 import { removeDesktopSnapshot } from './desktopSnapshot.js';
 import { readMeta } from './records.js';
 
-/** Save an already validated custom image and retire the previous snapshot. */
+/**
+ * Save an already validated custom image and retire the previous snapshot.
+ * @param root0
+ * @param root0.body
+ * @param root0.mime
+ * @param root0.name
+ */
 export async function saveCustomImage({ body, mime, name }) {
   const previous = await readMeta();
   const meta = {

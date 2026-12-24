@@ -1,4 +1,8 @@
-/** Fetch same-origin JSON and normalize HTTP failures into coded errors. */
+/**
+ * Fetch same-origin JSON and normalize HTTP failures into coded errors.
+ * @param url
+ * @param init
+ */
 export async function requestJson(url, init) {
   const response = await fetch(url, {
     credentials: 'same-origin',
@@ -13,7 +17,8 @@ export async function requestJson(url, init) {
   }
   if (!response.ok) {
     const error = new Error(`Background request failed (${response.status})`);
-    error.code = payload && typeof payload.code === 'string' ? payload.code : `http-${response.status}`;
+    error.code =
+      payload && typeof payload.code === 'string' ? payload.code : `http-${response.status}`;
     throw error;
   }
   if (payload === null || typeof payload !== 'object') {

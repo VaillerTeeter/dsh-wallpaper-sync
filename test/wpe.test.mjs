@@ -1,17 +1,18 @@
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+
 import {
   getActiveWallpaper,
   getWallpaperEngineInventory,
   serveWallpaperEngineAsset,
   serveWebWallGl,
 } from '../src/wpe/index.js';
-import { inspectProject } from '../src/wpe/projects.js';
 import { safeRelative } from '../src/wpe/paths.js';
+import { inspectProject } from '../src/wpe/projects.js';
 
 const testDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -34,27 +35,38 @@ test('WPE discovery, project typing, inventory, and read-only asset serving surv
     const presetDir = path.join(projects, 'myprojects', 'PresetOne');
 
     await writeJson(path.join(sceneDir, 'project.json'), {
-      title: 'Test Scene', type: 'scene', file: 'scene.pkg', preview: 'preview.jpg',
+      title: 'Test Scene',
+      type: 'scene',
+      file: 'scene.pkg',
+      preview: 'preview.jpg',
     });
     await writeFile(path.join(sceneDir, 'scene.pkg'), 'scene-pkg-bytes');
     await writeFile(path.join(sceneDir, 'preview.jpg'), 'fake-preview-jpeg');
 
     await writeJson(path.join(videoDir, 'project.json'), {
-      title: 'Test Video', type: 'video', file: 'wall.mp4',
+      title: 'Test Video',
+      type: 'video',
+      file: 'wall.mp4',
     });
     await writeFile(path.join(videoDir, 'wall.mp4'), 'fake-mp4-bytes');
 
     await writeJson(path.join(webDir, 'project.json'), {
-      title: 'Test Web', type: 'web', file: 'index.html',
+      title: 'Test Web',
+      type: 'web',
+      file: 'index.html',
     });
     await writeFile(path.join(webDir, 'index.html'), '<!doctype html><title>wall</title>');
 
     await writeJson(path.join(appDir, 'project.json'), {
-      title: 'Test App', type: 'application', file: 'app.exe',
+      title: 'Test App',
+      type: 'application',
+      file: 'app.exe',
     });
 
     await writeJson(path.join(presetDir, 'project.json'), {
-      title: 'Test Preset', preview: 'preview.png', preset: { image: 'art.png' },
+      title: 'Test Preset',
+      preview: 'preview.png',
+      preset: { image: 'art.png' },
     });
     await writeFile(path.join(presetDir, 'art.png'), 'fake-art-png');
     await writeFile(path.join(presetDir, 'preview.png'), 'fake-preset-preview');
@@ -95,15 +107,27 @@ test('WPE discovery, project typing, inventory, and read-only asset serving surv
     assert.equal(inventory.installFound, true);
     assert.equal(inventory.total, 5);
     assert.deepEqual(inventory.byType, {
-      scene: 1, video: 1, web: 1, application: 1, preset: 1,
+      scene: 1,
+      video: 1,
+      web: 1,
+      application: 1,
+      preset: 1,
     });
     assert.deepEqual(inventory.byCategory, { wallpaper: 4, preset: 1 });
     assert.deepEqual(inventory.byRenderType, {
-      scene: 1, video: 1, web: 1, application: 1, image: 1,
+      scene: 1,
+      video: 1,
+      web: 1,
+      application: 1,
+      image: 1,
     });
     assert.equal(inventory.active.id, '10001');
     assert.equal(inventory.activeMonitor, 'Monitor0');
-    assert.deepEqual(inventory.roots, ['builtin-defaultprojects', 'builtin-myprojects', 'workshop']);
+    assert.deepEqual(inventory.roots, [
+      'builtin-defaultprojects',
+      'builtin-myprojects',
+      'workshop',
+    ]);
 
     const preset = await inspectProject(presetDir, 'test', { ...activeScene.discovery, env });
     assert.equal(preset.type, 'preset');
@@ -126,7 +150,7 @@ test('WPE discovery, project typing, inventory, and read-only asset serving surv
 
     server = createServer(async (req, res) => {
       try {
-        const pathname = new URL(req.url, 'http://127.0.0.1').pathname;
+        const { pathname } = new URL(req.url, 'http://127.0.0.1');
         if (pathname.startsWith('/assets/')) {
           await serveWallpaperEngineAsset(req, res, pathname.slice('/assets/'.length), env);
         } else if (pathname === '/renderer.js') {
@@ -137,8 +161,12 @@ test('WPE discovery, project typing, inventory, and read-only asset serving surv
         }
       } catch (error) {
         console.error('test server dispatch failed', error);
-        if (!res.headersSent) res.statusCode = 500;
-        if (!res.writableEnded) res.end('test dispatch error');
+        if (!res.headersSent) {
+          res.statusCode = 500;
+        }
+        if (!res.writableEnded) {
+          res.end('test dispatch error');
+        }
       }
     });
     await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -151,19 +179,25 @@ test('WPE discovery, project typing, inventory, and read-only asset serving surv
     assert.equal(asset.headers.get('cache-control'), 'no-store');
     assert.equal(await asset.text(), 'scene-pkg-bytes');
 
-    const range = await fetch(`${base}/assets/10001/scene.pkg`, { headers: { range: 'bytes=0-3' } });
+    const range = await fetch(`${base}/assets/10001/scene.pkg`, {
+      headers: { range: 'bytes=0-3' },
+    });
     assert.equal(range.status, 206);
     assert.equal(range.headers.get('content-range'), 'bytes 0-3/15');
     assert.equal(await range.text(), 'scen');
 
-    const invalidRange = await fetch(`${base}/assets/10001/scene.pkg`, { headers: { range: 'bytes=99-100' } });
+    const invalidRange = await fetch(`${base}/assets/10001/scene.pkg`, {
+      headers: { range: 'bytes=99-100' },
+    });
     assert.equal(invalidRange.status, 416);
 
-    const html = await fetch(`${base}/assets/${encodeURIComponent('local:defaultprojects:WebOne')}/index.html`);
+    const html = await fetch(
+      `${base}/assets/${encodeURIComponent('local:defaultprojects:WebOne')}/index.html`,
+    );
     assert.equal(html.status, 200);
     assert.match(html.headers.get('content-type'), /^text\/html/);
     assert.equal(html.headers.get('content-security-policy'), 'sandbox allow-scripts');
-    assert.match(await html.text(), /Test Web|wall/i);
+    assert.match(await html.text(), /test web|wall/i);
 
     const badPath = await fetch(`${base}/assets/10001/..%5Cconfig.json`);
     assert.equal(badPath.status, 400);
@@ -172,7 +206,9 @@ test('WPE discovery, project typing, inventory, and read-only asset serving surv
     assert.equal(missing.status, 404);
     assert.equal(await missing.text(), 'Not found');
 
-    const vendorOnDisk = await readFile(path.join(testDir, '..', 'vendor', 'webwallgl.global.min.js'));
+    const vendorOnDisk = await readFile(
+      path.join(testDir, '..', 'vendor', 'webwallgl.global.min.js'),
+    );
     const renderer = await fetch(`${base}/renderer.js`);
     assert.equal(renderer.status, 200);
     assert.equal(renderer.headers.get('content-type'), 'text/javascript; charset=utf-8');
@@ -181,7 +217,9 @@ test('WPE discovery, project typing, inventory, and read-only asset serving surv
     assert.equal(rendererBytes.length, vendorOnDisk.length);
     assert.match(rendererBytes.subarray(0, 160).toString('utf8'), /__dshBgskinQuietRenderer/);
   } finally {
-    if (server) await new Promise((resolve) => server.close(resolve));
+    if (server) {
+      await new Promise((resolve) => server.close(resolve));
+    }
     await rm(tmp, { recursive: true, force: true });
   }
 });

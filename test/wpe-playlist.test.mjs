@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+
 import { getActiveWallpaper } from '../src/wpe/index.js';
 import { parsePlaylistState } from '../src/wpe/playlist.js';
 

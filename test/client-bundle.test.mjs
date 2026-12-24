@@ -18,18 +18,37 @@ test('built client registers one lazy DSH factory and mounts both settings slots
       return {
         tagName: tag.toUpperCase(),
         attributes: {},
+        dataset: {},
         textContent: '',
-        setAttribute(name, value) { this.attributes[name] = value; },
-        remove() { this.removed = true; },
+        setAttribute(name, value) {
+          this.attributes[name] = value;
+        },
+        remove() {
+          this.removed = true;
+        },
       };
     },
-    head: { appendChild(element) { appendedStyles.push(element); } },
+    head: {
+      append(element) {
+        appendedStyles.push(element);
+      },
+      appendChild(element) {
+        appendedStyles.push(element);
+      },
+    },
     documentElement: {
+      dataset: {},
       style: {
         properties: {},
-        setProperty(name, value) { this.properties[name] = value; },
-        removeProperty(name) { delete this.properties[name]; },
-        getPropertyValue() { return ''; },
+        setProperty(name, value) {
+          this.properties[name] = value;
+        },
+        removeProperty(name) {
+          delete this.properties[name];
+        },
+        getPropertyValue() {
+          return '';
+        },
       },
       setAttribute() {},
       removeAttribute() {},
@@ -37,14 +56,26 @@ test('built client registers one lazy DSH factory and mounts both settings slots
     body: {
       style: {
         properties: {},
-        setProperty(name, value) { this.properties[name] = value; },
-        removeProperty(name) { delete this.properties[name]; },
-        getPropertyValue(name) { return this.properties[name] || ''; },
+        setProperty(name, value) {
+          this.properties[name] = value;
+        },
+        removeProperty(name) {
+          delete this.properties[name];
+        },
+        getPropertyValue(name) {
+          return this.properties[name] || '';
+        },
       },
     },
   };
   const sandbox = {
-    window: { __ModuleLoader__: { load(definition) { registrations.push(definition); } } },
+    window: {
+      __ModuleLoader__: {
+        load(definition) {
+          registrations.push(definition);
+        },
+      },
+    },
     document,
     console,
     setTimeout,
@@ -58,7 +89,11 @@ test('built client registers one lazy DSH factory and mounts both settings slots
       json: async () => ({
         mode: 'custom',
         image: {
-          kind: 'custom', version: 'abcdefgh', mime: 'image/png', name: 'test.png', bytes: 10,
+          kind: 'custom',
+          version: 'abcdefgh',
+          mime: 'image/png',
+          name: 'test.png',
+          bytes: 10,
         },
         engine: null,
         opacity: 70,
@@ -81,8 +116,12 @@ test('built client registers one lazy DSH factory and mounts both settings slots
       return { type, props: props || {}, children };
     },
     useEffect() {},
-    useRef(value) { return { current: value }; },
-    useSyncExternalStore(_subscribe, getSnapshot) { return getSnapshot(); },
+    useRef(value) {
+      return { current: value };
+    },
+    useSyncExternalStore(_subscribe, getSnapshot) {
+      return getSnapshot();
+    },
   };
   const requested = [];
   const plugin = definition.factory((name) => {
@@ -91,7 +130,7 @@ test('built client registers one lazy DSH factory and mounts both settings slots
     return react;
   });
   assert.deepEqual(requested, ['react']);
-  assert.deepEqual(Array.from(plugin.inject), ['slots', 'locale', 'theme']);
+  assert.deepEqual([...plugin.inject], ['slots', 'locale', 'theme']);
   assert.equal(typeof plugin.apply, 'function');
 
   const effects = [];
@@ -104,23 +143,33 @@ test('built client registers one lazy DSH factory and mounts both settings slots
       effects.push({ label, dispose });
       return dispose;
     },
-    on() { return () => {}; },
+    on() {
+      return () => {};
+    },
     locale: {
       register(ns, messages) {
         locale = { ns, messages };
         return () => {};
       },
-      bind() { return (key) => locale?.messages.en?.[key] ?? key; },
+      bind() {
+        return (key) => locale?.messages.en?.[key] ?? key;
+      },
     },
     theme: {
       overrideTokens(source, tokens) {
         tokenOverride = { source, tokens };
-        return () => { tokenOverride = null; };
+        return () => {
+          tokenOverride = null;
+        };
       },
-      getTheme() { return { active: { colorScheme: 'dark' } }; },
+      getTheme() {
+        return { active: { colorScheme: 'dark' } };
+      },
     },
     slots: {
-      inject(_owner, callback) { return callback(); },
+      inject(_owner, callback) {
+        return callback();
+      },
       register(options, component) {
         slots.push({ options, component });
         return () => {};
@@ -133,20 +182,23 @@ test('built client registers one lazy DSH factory and mounts both settings slots
     assert.equal(locale.ns, 'backgroundSkin');
     assert.equal(locale.messages.zh.title, '背景图片');
     assert.equal(locale.messages.en.title, 'Background image');
-    assert.deepEqual(effects.map((entry) => entry.label), [
-      'background-skin: copy',
-      'background-skin: styles',
-      'background-skin: wallpaper',
-      'background-skin: desktop wallpaper sync',
-    ]);
+    assert.deepEqual(
+      effects.map((entry) => entry.label),
+      [
+        'background-skin: copy',
+        'background-skin: styles',
+        'background-skin: wallpaper',
+        'background-skin: desktop wallpaper sync',
+      ],
+    );
     assert.equal(appendedStyles.length, 1);
-    assert.equal(appendedStyles[0].attributes['data-dsh-background-skin'], '');
-    assert.match(appendedStyles[0].textContent, /html\[data-dsh-bgskin-active\]/);
-    assert.match(appendedStyles[0].textContent, /\.dsh-bgskin-section \{/);
+    assert.equal(appendedStyles[0].dataset.dshBackgroundSkin, '');
+    assert.match(appendedStyles[0].textContent, /html\[data-dsh-bgskin-active]/);
+    assert.match(appendedStyles[0].textContent, /\.dsh-bgskin-section {/);
     // DSH's native sidebar scroll fade must not tint the wallpaper surface.
     assert.match(
       appendedStyles[0].textContent,
-      /html\[data-dsh-bgskin-active\] \[class~="wtg9ga_scrollFade"\] \{\s*display: none !important;\s*\}/,
+      /html\[data-dsh-bgskin-active] \[class~="wtg9ga_scrollFade"] {\s*display: none !important;\s*}/,
     );
 
     assert.equal(slots.length, 2);
@@ -175,13 +227,24 @@ test('built client registers one lazy DSH factory and mounts both settings slots
     assert.equal(store.getSnapshot().mode, 'custom');
     assert.equal(tokenOverride.source, 'dsh-wallpaper-sync');
     assert.match(tokenOverride.tokens['--dsw-alias-bg-base'].dark, /rgba\(21, 21, 23/);
-    assert.equal(document.documentElement.style.properties['--dsh-bgskin-center-tint'], 'rgba(21, 21, 23, 0.7)');
-    assert.match(document.documentElement.style.properties['--dsh-bgskin-other-tint'], /^rgba\(21, 21, 23, 0\.79\d*\)$/);
-    assert.match(document.body.style.properties['background-image'], /\/api\/background-skin\/image\?v=abcdefgh/);
+    assert.equal(
+      document.documentElement.style.properties['--dsh-bgskin-center-tint'],
+      'rgba(21, 21, 23, 0.7)',
+    );
+    assert.match(
+      document.documentElement.style.properties['--dsh-bgskin-other-tint'],
+      /^rgba\(21, 21, 23, 0\.79\d*\)$/,
+    );
+    assert.match(
+      document.body.style.properties['background-image'],
+      /\/api\/background-skin\/image\?v=abcdefgh/,
+    );
     assert.ok(section.children.length >= 3);
   } finally {
     for (const entry of [...effects].reverse()) {
-      if (typeof entry.dispose === 'function') entry.dispose();
+      if (typeof entry.dispose === 'function') {
+        entry.dispose();
+      }
     }
   }
   assert.equal(appendedStyles[0].removed, true);

@@ -1,13 +1,24 @@
 import { WALLPAPER_ENGINE_ASSETS_PATH } from '../constants.js';
 
-/** Normalize the active WPE descriptor while only trusting URLs under its asset base. */
+/**
+ * Normalize the active WPE descriptor while only trusting URLs under its asset base.
+ * @param raw
+ */
 export function normalizeEngine(raw) {
-  if (raw === null || raw === undefined) return null;
-  if (typeof raw !== 'object' || typeof raw.id !== 'string' || typeof raw.title !== 'string'
-    || typeof raw.baseUrl !== 'string' || !raw.baseUrl.startsWith(WALLPAPER_ENGINE_ASSETS_PATH)) {
+  if (raw === null || raw === undefined) {
     return null;
   }
-  const url = (value) => typeof value === 'string' && value.startsWith(raw.baseUrl) ? value : null;
+  if (
+    typeof raw !== 'object' ||
+    typeof raw.id !== 'string' ||
+    typeof raw.title !== 'string' ||
+    typeof raw.baseUrl !== 'string' ||
+    !raw.baseUrl.startsWith(WALLPAPER_ENGINE_ASSETS_PATH)
+  ) {
+    return null;
+  }
+  const url = (value) =>
+    typeof value === 'string' && value.startsWith(raw.baseUrl) ? value : null;
   return {
     id: raw.id,
     title: raw.title,

@@ -2,7 +2,7 @@ import { buildState } from '../../state.js';
 import { isOwner, sendJson, sendMethodNotAllowed } from '../respond.js';
 
 export function createStateHandler({ enqueue }) {
-  const stateHandler = async (req, res, peer) => {
+  return async (req, res, peer) => {
     if (!isOwner(peer)) {
       sendJson(res, 403, { code: 'forbidden' });
       return;
@@ -19,5 +19,4 @@ export function createStateHandler({ enqueue }) {
       sendJson(res, 500, { code: 'read-failed' });
     }
   };
-  return stateHandler;
 }

@@ -20,10 +20,14 @@ import {
   WALLPAPER_ENGINE_PATH,
   WALLPAPER_ENGINE_VENDOR_PATH,
 } from '../shared/endpoints.js';
+
 import { createAppearanceHandler } from './http/routes/appearance.js';
 import { desktopImageHandler } from './http/routes/desktopImage.js';
 import { createEventsHandler } from './http/routes/events.js';
-import { createDesktopFollowHandler, createWallpaperEngineFollowHandler } from './http/routes/follow.js';
+import {
+  createDesktopFollowHandler,
+  createWallpaperEngineFollowHandler,
+} from './http/routes/follow.js';
 import { createImageHandler } from './http/routes/image.js';
 import { createStateHandler } from './http/routes/state.js';
 import { wallpaperEngineAssetsHandler } from './http/routes/wallpaperEngineAssets.js';
@@ -43,10 +47,15 @@ export function apply(ctx) {
   const enqueue = createQueue();
   const eventStreams = new Set();
 
-  ctx.effect(() => () => {
-    for (const close of [...eventStreams]) close();
-    eventStreams.clear();
-  }, 'background-skin: close desktop wallpaper streams');
+  ctx.effect(
+    () => () => {
+      for (const close of eventStreams) {
+        close();
+      }
+      eventStreams.clear();
+    },
+    'background-skin: close desktop wallpaper streams',
+  );
 
   const routes = [
     {
@@ -113,7 +122,13 @@ export function apply(ctx) {
 
   for (const route of routes) {
     ctx.effect(
-      () => ctx.webServer.register({ kind: route.kind, path: route.path, auth: 'required', handler: route.handler }),
+      () =>
+        ctx.webServer.register({
+          kind: route.kind,
+          path: route.path,
+          auth: 'required',
+          handler: route.handler,
+        }),
       `background-skin: ${route.label}`,
     );
   }

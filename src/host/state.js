@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
 import path from 'node:path';
+
 import { getActiveWallpaper } from '../wpe/index.js';
+
 import { publicImage } from './media/metadata.js';
 import { readAppearance } from './storage/appearance.js';
 import { ensureDesktopSnapshot } from './storage/desktopSnapshot.js';
@@ -13,16 +15,27 @@ export async function buildState() {
   const preferred = await readPreferenceMode();
   if (preferred === 'wallpaper-engine') {
     const active = await getActiveWallpaper();
-    const engine = active.engine;
-    const engineImageVersion = engine === null ? null
-      : `wpe-${createHash('sha256').update(String(engine.id)).digest('hex').slice(0, 20)}`;
+    const { engine } = active;
+    const engineImageVersion =
+      engine === null
+        ? null
+        : `wpe-${createHash('sha256').update(String(engine.id)).digest('hex').slice(0, 20)}`;
     const meta = await ensureDesktopSnapshot();
     let image = meta === null ? null : publicImage(meta, 'desktop');
     if (engine !== null && engine.staticImageUrl !== null) {
       const extension = path.extname(engine.file || '').toLowerCase();
-      const mime = extension === '.png' ? 'image/png' : extension === '.webp' ? 'image/webp'
-        : extension === '.gif' ? 'image/gif' : extension === '.avif' ? 'image/avif'
-          : extension === '.bmp' ? 'image/bmp' : 'image/jpeg';
+      const mime =
+        extension === '.png'
+          ? 'image/png'
+          : extension === '.webp'
+            ? 'image/webp'
+            : extension === '.gif'
+              ? 'image/gif'
+              : extension === '.avif'
+                ? 'image/avif'
+                : extension === '.bmp'
+                  ? 'image/bmp'
+                  : 'image/jpeg';
       image = {
         kind: 'wallpaper-engine',
         version: engineImageVersion,

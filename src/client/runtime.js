@@ -15,11 +15,15 @@ export function configureReact(value) {
 }
 
 export function getReact() {
-  if (react === null) throw new Error('Background image client React runtime is not configured');
+  if (react === null) {
+    throw new Error('Background image client React runtime is not configured');
+  }
   return react;
 }
 
 export function h(...args) {
-  if (createElement === null) throw new Error('Background image client React runtime is not configured');
+  if (createElement === null) {
+    throw new Error('Background image client React runtime is not configured');
+  }
   return createElement(...args);
 }

@@ -1,6 +1,7 @@
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { pipeline } from 'node:stream/promises';
+
 import { desktopImagePath } from '../../config.js';
 import { readDesktopMeta } from '../../storage/records.js';
 import { isOwner, sendJson, sendMethodNotAllowed } from '../respond.js';

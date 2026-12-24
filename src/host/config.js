@@ -1,5 +1,6 @@
 import { homedir } from 'node:os';
 import path from 'node:path';
+
 import { MIME_EXTENSIONS } from './media/imageFormat.js';
 
 /** Files live under DSH's own data directory, never in the bundle directory. */
@@ -29,7 +30,10 @@ export function imagePath(meta) {
 }
 
 export function desktopImagePath(meta) {
-  return path.join(storageDirectory(), `desktop-wallpaper-${meta.version}.${MIME_EXTENSIONS[meta.mime]}`);
+  return path.join(
+    storageDirectory(),
+    `desktop-wallpaper-${meta.version}.${MIME_EXTENSIONS[meta.mime]}`,
+  );
 }
 
 /**
@@ -38,7 +42,9 @@ export function desktopImagePath(meta) {
  * wallpaper, and needs no process or registry access.
  */
 export function desktopSourcePath() {
-  if (process.platform !== 'win32') return null;
+  if (process.platform !== 'win32') {
+    return null;
+  }
   const appData = process.env.APPDATA || path.join(homedir(), 'AppData', 'Roaming');
   return path.join(appData, 'Microsoft', 'Windows', 'Themes', 'TranscodedWallpaper');
 }

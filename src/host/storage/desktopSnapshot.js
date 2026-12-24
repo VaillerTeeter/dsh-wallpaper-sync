@@ -1,40 +1,61 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, readdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
+
 import { MAX_DESKTOP_BYTES } from '../../shared/limits.js';
-import { desktopImagePath, desktopMetaPath, desktopSourcePath, storageDirectory } from '../config.js';
+import {
+  desktopImagePath,
+  desktopMetaPath,
+  desktopSourcePath,
+  storageDirectory,
+} from '../config.js';
 import { detectMime } from '../media/imageFormat.js';
+
 import { makeVersion, writeAtomic } from './atomic.js';
 import { readDesktopMeta } from './records.js';
 
 async function readDesktopSource() {
   const source = desktopSourcePath();
-  if (source === null) return null;
+  if (source === null) {
+    return null;
+  }
   let before;
   try {
     before = await stat(source);
   } catch (error) {
-    if (error.code === 'ENOENT') return null;
+    if (error.code === 'ENOENT') {
+      return null;
+    }
     throw error;
   }
-  if (!before.isFile() || before.size <= 0 || before.size > MAX_DESKTOP_BYTES) return null;
+  if (!before.isFile() || before.size <= 0 || before.size > MAX_DESKTOP_BYTES) {
+    return null;
+  }
   let bytes;
   try {
     bytes = await readFile(source);
   } catch (error) {
-    if (error.code === 'ENOENT') return null;
+    if (error.code === 'ENOENT') {
+      return null;
+    }
     throw error;
   }
-  if (bytes.length === 0 || bytes.length > MAX_DESKTOP_BYTES) return null;
+  if (bytes.length === 0 || bytes.length > MAX_DESKTOP_BYTES) {
+    return null;
+  }
   let after;
   try {
     after = await stat(source);
   } catch (error) {
-    if (error.code === 'ENOENT') return null;
+    if (error.code === 'ENOENT') {
+      return null;
+    }
     throw error;
   }
   // Windows was rewriting the wallpaper while it was read; retry on the next poll.
-  if (after.mtimeMs !== before.mtimeMs || after.size !== before.size) return null;
+  if (after.mtimeMs !== before.mtimeMs || after.size !== before.size) {
+    return null;
+  }
   return {
     bytes,
     mtimeMs: after.mtimeMs,
@@ -50,19 +71,29 @@ async function readDesktopSource() {
 export async function ensureDesktopSnapshot() {
   const existing = await readDesktopMeta();
   const source = desktopSourcePath();
-  if (source === null) return existing;
+  if (source === null) {
+    return existing;
+  }
   let info;
   try {
     info = await stat(source);
   } catch (error) {
-    if (error.code === 'ENOENT') return existing;
+    if (error.code === 'ENOENT') {
+      return existing;
+    }
     throw error;
   }
-  if (existing !== null && existing.sourceMtimeMs === info.mtimeMs && existing.sourceSize === info.size) {
+  if (
+    existing !== null &&
+    existing.sourceMtimeMs === info.mtimeMs &&
+    existing.sourceSize === info.size
+  ) {
     return existing;
   }
   const data = await readDesktopSource();
-  if (data === null) return existing;
+  if (data === null) {
+    return existing;
+  }
   if (existing !== null && existing.fingerprint === data.fingerprint) {
     const updated = {
       schema: 1,
@@ -79,7 +110,9 @@ export async function ensureDesktopSnapshot() {
     return { ...existing, sourceMtimeMs: data.mtimeMs, sourceSize: data.size };
   }
   const mime = detectMime(data.bytes);
-  if (mime === null) return existing;
+  if (mime === null) {
+    return existing;
+  }
   const meta = {
     schema: 1,
     version: makeVersion(),
@@ -121,7 +154,9 @@ export async function removeDesktopSnapshot() {
   try {
     names = await readdir(storageDirectory());
   } catch (error) {
-    if (error.code === 'ENOENT') return;
+    if (error.code === 'ENOENT') {
+      return;
+    }
     throw error;
   }
   for (const name of names) {

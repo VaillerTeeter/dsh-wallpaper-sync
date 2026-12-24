@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+
 import * as host from '../src/index.js';
 
 const PNG = Buffer.from(
@@ -31,7 +32,9 @@ test('Host routes preserve custom image, appearance, desktop snapshot, and reset
     host.apply({
       effect(callback) {
         const dispose = callback();
-        if (typeof dispose === 'function') cleanups.push(dispose);
+        if (typeof dispose === 'function') {
+          cleanups.push(dispose);
+        }
         return dispose;
       },
       webServer: {
@@ -44,22 +47,28 @@ test('Host routes preserve custom image, appearance, desktop snapshot, and reset
 
     server = createServer(async (req, res) => {
       try {
-        const pathname = new URL(req.url, 'http://127.0.0.1').pathname;
-        const route = routes.find((entry) => entry.kind === 'exact' && entry.path === pathname)
-          || routes.find((entry) => entry.kind === 'prefix' && pathname.startsWith(`${entry.path}/`));
+        const { pathname } = new URL(req.url, 'http://127.0.0.1');
+        const route =
+          routes.find((entry) => entry.kind === 'exact' && entry.path === pathname) ||
+          routes.find((entry) => entry.kind === 'prefix' && pathname.startsWith(`${entry.path}/`));
         if (!route) {
           res.statusCode = 404;
           res.end('no test route');
           return;
         }
-        const peer = req.headers['x-test-anonymous'] === '1'
-          ? { principal: { kind: 'guest' } }
-          : { principal: { kind: 'owner' } };
+        const peer =
+          req.headers['x-test-anonymous'] === '1'
+            ? { principal: { kind: 'guest' } }
+            : { principal: { kind: 'owner' } };
         await route.handler(req, res, peer);
       } catch (error) {
         console.error('test server dispatch failed', error);
-        if (!res.headersSent) res.statusCode = 500;
-        if (!res.writableEnded) res.end('test dispatch error');
+        if (!res.headersSent) {
+          res.statusCode = 500;
+        }
+        if (!res.writableEnded) {
+          res.end('test dispatch error');
+        }
       }
     });
     await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -69,7 +78,11 @@ test('Host routes preserve custom image, appearance, desktop snapshot, and reset
       const response = await fetch(base + pathname, init);
       const text = await response.text();
       let body;
-      try { body = JSON.parse(text); } catch { body = text; }
+      try {
+        body = JSON.parse(text);
+      } catch {
+        body = text;
+      }
       return { status: response.status, body, headers: response.headers };
     };
 
@@ -84,22 +97,27 @@ test('Host routes preserve custom image, appearance, desktop snapshot, and reset
       acrylic: true,
     });
 
-    const denied = await json('/api/background-skin/state', { headers: { 'x-test-anonymous': '1' } });
+    const denied = await json('/api/background-skin/state', {
+      headers: { 'x-test-anonymous': '1' },
+    });
     assert.equal(denied.status, 403);
     assert.deepEqual(denied.body, { code: 'forbidden' });
 
-    const uploaded = await json(`/api/background-skin/image?name=${encodeURIComponent('我的 背景.png')}`, {
-      method: 'PUT',
-      headers: { 'content-type': 'image/png' },
-      body: PNG,
-    });
+    const uploaded = await json(
+      `/api/background-skin/image?name=${encodeURIComponent('我的 背景.png')}`,
+      {
+        method: 'PUT',
+        headers: { 'content-type': 'image/png' },
+        body: PNG,
+      },
+    );
     assert.equal(uploaded.status, 200);
     assert.equal(uploaded.body.mode, 'custom');
     assert.equal(uploaded.body.image.kind, 'custom');
     assert.equal(uploaded.body.image.name, '我的 背景.png');
     assert.equal(uploaded.body.image.mime, 'image/png');
     assert.equal(uploaded.body.image.bytes, PNG.length);
-    assert.match(uploaded.body.image.version, /^[a-z0-9-]{8,80}$/);
+    assert.match(uploaded.body.image.version, /^[\da-z-]{8,80}$/);
     const firstVersion = uploaded.body.image.version;
     let stored = await readdir(storage);
     assert.ok(stored.includes('state.json'));
@@ -146,7 +164,13 @@ test('Host routes preserve custom image, appearance, desktop snapshot, and reset
     assert.deepEqual(badAppearance.body, { code: 'invalid-appearance' });
 
     if (process.platform === 'win32') {
-      const source = path.join(process.env.APPDATA, 'Microsoft', 'Windows', 'Themes', 'TranscodedWallpaper');
+      const source = path.join(
+        process.env.APPDATA,
+        'Microsoft',
+        'Windows',
+        'Themes',
+        'TranscodedWallpaper',
+      );
       await mkdir(path.dirname(source), { recursive: true });
       await writeFile(source, PNG);
 
@@ -171,7 +195,9 @@ test('Host routes preserve custom image, appearance, desktop snapshot, and reset
       assert.ok(stored.includes(`wallpaper-${firstVersion}.png`));
 
       const controller = new AbortController();
-      const stream = await fetch(`${base}/api/background-skin/events`, { signal: controller.signal });
+      const stream = await fetch(`${base}/api/background-skin/events`, {
+        signal: controller.signal,
+      });
       assert.equal(stream.status, 200);
       assert.match(stream.headers.get('content-type'), /^text\/event-stream/);
       const reader = stream.body.getReader();
@@ -196,13 +222,22 @@ test('Host routes preserve custom image, appearance, desktop snapshot, and reset
       acrylic: false,
     });
   } finally {
-    if (server) await new Promise((resolve) => server.close(resolve));
+    if (server) {
+      await new Promise((resolve) => server.close(resolve));
+    }
     for (const cleanup of cleanups.reverse()) {
-      try { cleanup(); } catch { /* best effort test teardown */ }
+      try {
+        cleanup();
+      } catch {
+        /* best effort test teardown */
+      }
     }
     for (const [key, value] of Object.entries(previous)) {
-      if (value === undefined) delete process.env[key];
-      else process.env[key] = value;
+      if (value === undefined) {
+        delete process.env[key];
+      } else {
+        process.env[key] = value;
+      }
     }
     await rm(tmp, { recursive: true, force: true });
   }

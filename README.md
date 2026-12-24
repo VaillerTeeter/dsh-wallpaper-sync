@@ -29,7 +29,11 @@
 
 设置页另有一个独立的 **同步 Wallpaper Engine** 开关，用来指定同步本机 Wallpaper Engine 当前选中的壁纸。打开后会只读扫描并识别当前源，不会修改 Wallpaper Engine 的配置、壁纸文件或播放列表。
 
-**源发现**：在 Windows 上从注册表找 Steam，再解析 `libraryfolders.vdf` 覆盖各 Steam 库，定位 `wallpaper_engine` 安装目录和 AppID `431960` 的工坊内容；读取安装目录 `config.json` 中当前用户配置的 `general.wallpaperconfig.selectedwallpapers`（优先 `Monitor0`，否则取编号最小的显示器项）里的 `file`。手动切换壁纸会写回这里，而播放列表的定时轮换和「下一张壁纸」只写入安装目录 `bin/playliststate.bin`：插件会以只读方式解析该状态文件中 `wallpaperconfig` 段对应显示器的当前壁纸，并与 `config.json` 的记录合并，两处记录中最近实际变化的一方生效；另一份文件之后即使被重写、仍带着旧路径，也不会把旧壁纸顶回来。状态文件缺失、版本不认识或解析失败时，仍只使用 `config.json`。同一张壁纸的工坊目录会一并作为资源根；活动项被移动或删除时，会按工坊 ID 在各库重新定位。非标准安装可用环境变量 `DSH_WPE_INSTALL_DIR`、`DSH_WPE_STEAM_ROOT`、`DSH_WPE_WORKSHOP_ROOTS`、`DSH_WPE_PROFILE` 覆盖，其他操作系统不会自动发现 WPE。
+**源发现**：在 Windows 上从注册表找 Steam，再解析 `libraryfolders.vdf` 覆盖各 Steam 库，定位 `wallpaper_engine` 安装目录和 AppID `431960` 的工坊内容；读取安装目录 `config.json` 中当前用户配置的 `general.wallpaperconfig.selectedwallpapers`（优先 `Monitor0`，否则取编号最小的显示器项）里的 `file`。手动切换壁纸会写回这里。
+
+**播放列表轮换**：播放列表的定时轮换和「下一张壁纸」只写入安装目录 `bin/playliststate.bin`。插件会以只读方式解析该状态文件中 `wallpaperconfig` 段对应显示器的当前壁纸，并与 `config.json` 的记录合并：两处记录中最近实际变化的一方生效；另一份文件之后即使被重写、仍带着旧路径，也不会把旧壁纸顶回来。状态文件缺失、版本不认识或解析失败时，仍只使用 `config.json`。
+
+同一张壁纸的工坊目录会一并作为资源根；活动项被移动或删除时，会按工坊 ID 在各库重新定位。非标准安装可用环境变量 `DSH_WPE_INSTALL_DIR`、`DSH_WPE_STEAM_ROOT`、`DSH_WPE_WORKSHOP_ROOTS`、`DSH_WPE_PROFILE` 覆盖，其他操作系统不会自动发现 WPE。
 
 **类型适配**（内置 [WebWallGL 3.4.0](vendor/webwallgl.LICENSE.txt)，MIT 许可）：
 

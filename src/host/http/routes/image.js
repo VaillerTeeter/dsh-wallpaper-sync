@@ -1,23 +1,24 @@
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { pipeline } from 'node:stream/promises';
+
 import { imagePath } from '../../config.js';
 import { detectMime, displayName, isAnimatedImage } from '../../media/imageFormat.js';
 import { publicImage } from '../../media/metadata.js';
+import { buildState } from '../../state.js';
 import { readAppearance } from '../../storage/appearance.js';
 import { removeAllBackgrounds, saveCustomImage } from '../../storage/customImage.js';
 import { readMeta } from '../../storage/records.js';
-import { buildState } from '../../state.js';
 import { readImageBody } from '../bodies.js';
 import { isOwner, sendJson, sendMethodNotAllowed } from '../respond.js';
 
 export function createImageHandler({ enqueue }) {
-  const imageHandler = async (req, res, peer) => {
+  return async (req, res, peer) => {
     if (!isOwner(peer)) {
       sendJson(res, 403, { code: 'forbidden' });
       return;
     }
-    const method = req.method;
+    const { method } = req;
     try {
       if (method === 'GET' || method === 'HEAD') {
         const meta = await readMeta();
@@ -70,11 +71,13 @@ export function createImageHandler({ enqueue }) {
           return;
         }
         const requestedName = new URL(String(req.url), 'http://localhost').searchParams.get('name');
-        const saved = await enqueue(() => saveCustomImage({
-          body,
-          mime,
-          name: displayName(requestedName, mime),
-        }));
+        const saved = await enqueue(() =>
+          saveCustomImage({
+            body,
+            mime,
+            name: displayName(requestedName, mime),
+          }),
+        );
         sendJson(res, 200, {
           mode: 'custom',
           image: publicImage(saved, 'custom'),
@@ -102,5 +105,4 @@ export function createImageHandler({ enqueue }) {
       }
     }
   };
-  return imageHandler;
 }

@@ -8,14 +8,23 @@ import {
   MIN_OPACITY,
 } from '../constants.js';
 
-/** Coerce an appearance payload into valid integer/boolean values. */
+/**
+ * Coerce an appearance payload into valid integer/boolean values.
+ * @param source
+ */
 export function normalizeAppearance(source) {
   const payload = source !== null && typeof source === 'object' ? source : {};
   return {
-    opacity: Number.isInteger(payload.opacity) && payload.opacity >= MIN_OPACITY && payload.opacity <= MAX_OPACITY
-      ? payload.opacity : DEFAULT_OPACITY,
-    fade: Number.isInteger(payload.fade) && payload.fade >= MIN_FADE && payload.fade <= MAX_FADE
-      ? payload.fade : DEFAULT_FADE,
+    opacity:
+      Number.isInteger(payload.opacity) &&
+      payload.opacity >= MIN_OPACITY &&
+      payload.opacity <= MAX_OPACITY
+        ? payload.opacity
+        : DEFAULT_OPACITY,
+    fade:
+      Number.isInteger(payload.fade) && payload.fade >= MIN_FADE && payload.fade <= MAX_FADE
+        ? payload.fade
+        : DEFAULT_FADE,
     acrylic: typeof payload.acrylic === 'boolean' ? payload.acrylic : DEFAULT_ACRYLIC,
   };
 }

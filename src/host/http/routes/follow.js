@@ -9,7 +9,7 @@ function createFollowHandler({ enqueue, mode, label }) {
       sendJson(res, 403, { code: 'forbidden' });
       return;
     }
-    const method = req.method;
+    const { method } = req;
     try {
       if (method === 'PUT') {
         const state = await enqueue(async () => {

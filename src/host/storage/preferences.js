@@ -1,5 +1,7 @@
 import { readFile, mkdir, rm } from 'node:fs/promises';
+
 import { preferencePath, storageDirectory } from '../config.js';
+
 import { writeAtomic } from './atomic.js';
 
 export async function readPreferenceMode() {
@@ -7,13 +9,19 @@ export async function readPreferenceMode() {
   try {
     source = await readFile(preferencePath(), 'utf8');
   } catch (error) {
-    if (error.code === 'ENOENT') return null;
+    if (error.code === 'ENOENT') {
+      return null;
+    }
     throw error;
   }
   try {
     const preference = JSON.parse(source);
-    if (preference !== null && typeof preference === 'object' && preference.schema === 1
-      && (preference.mode === 'desktop' || preference.mode === 'wallpaper-engine')) {
+    if (
+      preference !== null &&
+      typeof preference === 'object' &&
+      preference.schema === 1 &&
+      (preference.mode === 'desktop' || preference.mode === 'wallpaper-engine')
+    ) {
       return preference.mode;
     }
   } catch {
@@ -34,7 +42,7 @@ async function writePreferenceMode(mode) {
 export async function setFollowDesktop(enabled) {
   if (enabled) {
     await writePreferenceMode('desktop');
-  } else if (await readPreferenceMode() === 'desktop') {
+  } else if ((await readPreferenceMode()) === 'desktop') {
     await writePreferenceMode(null);
   }
 }
@@ -42,12 +50,11 @@ export async function setFollowDesktop(enabled) {
 export async function setFollowWallpaperEngine(enabled) {
   if (enabled) {
     await writePreferenceMode('wallpaper-engine');
-  } else if (await readPreferenceMode() === 'wallpaper-engine') {
+  } else if ((await readPreferenceMode()) === 'wallpaper-engine') {
     await writePreferenceMode(null);
   }
 }
 
 export async function setFollowMode(mode, enabled) {
-  if (mode === 'desktop') await setFollowDesktop(enabled);
-  else await setFollowWallpaperEngine(enabled);
+  await (mode === 'desktop' ? setFollowDesktop(enabled) : setFollowWallpaperEngine(enabled));
 }

@@ -5,7 +5,7 @@ import { readSmallJsonBody } from '../bodies.js';
 import { isOwner, sendJson, sendMethodNotAllowed } from '../respond.js';
 
 export function createAppearanceHandler({ enqueue }) {
-  const appearanceHandler = async (req, res, peer) => {
+  return async (req, res, peer) => {
     if (!isOwner(peer)) {
       sendJson(res, 403, { code: 'forbidden' });
       return;
@@ -33,9 +33,14 @@ export function createAppearanceHandler({ enqueue }) {
         sendJson(res, 400, { code: 'invalid-appearance' });
         return;
       }
-      if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)
-        || !isValidOpacity(parsed.opacity) || !isValidFade(parsed.fade)
-        || typeof parsed.acrylic !== 'boolean') {
+      if (
+        parsed === null ||
+        typeof parsed !== 'object' ||
+        Array.isArray(parsed) ||
+        !isValidOpacity(parsed.opacity) ||
+        !isValidFade(parsed.fade) ||
+        typeof parsed.acrylic !== 'boolean'
+      ) {
         sendJson(res, 400, { code: 'invalid-appearance' });
         return;
       }
@@ -54,5 +59,4 @@ export function createAppearanceHandler({ enqueue }) {
       }
     }
   };
-  return appearanceHandler;
 }

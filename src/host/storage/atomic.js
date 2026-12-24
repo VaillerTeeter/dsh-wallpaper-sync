@@ -10,12 +10,19 @@ export function createQueue() {
   let tail = Promise.resolve();
   return (task) => {
     const run = tail.then(task, task);
-    tail = run.then(() => undefined, () => undefined);
+    tail = run.then(
+      () => {},
+      () => {},
+    );
     return run;
   };
 }
 
-/** Write a sibling temporary file, then rename it over the target. */
+/**
+ * Write a sibling temporary file, then rename it over the target.
+ * @param target
+ * @param data
+ */
 export async function writeAtomic(target, data) {
   const temporary = `${target}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`;
   let written = false;

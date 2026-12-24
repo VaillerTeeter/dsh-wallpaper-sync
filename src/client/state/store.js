@@ -40,7 +40,7 @@ export function createStore() {
 
   function emit(patch) {
     snapshot = { ...snapshot, ...patch };
-    for (const listener of [...listeners]) {
+    for (const listener of listeners) {
       try {
         listener();
       } catch (error) {
@@ -58,14 +58,20 @@ export function createStore() {
   }
 
   async function load() {
-    if (disposed) return;
-    if (activeController !== null) activeController.abort();
+    if (disposed) {
+      return;
+    }
+    if (activeController !== null) {
+      activeController.abort();
+    }
     const controller = new AbortController();
     activeController = controller;
     emit({ phase: 'loading', error: null, notice: null });
     try {
       const payload = await requestJson(STATE_PATH, { signal: controller.signal });
-      if (disposed || activeController !== controller) return;
+      if (disposed || activeController !== controller) {
+        return;
+      }
       const next = parsePayload(payload);
       activeController = null;
       const appearance = adoptAppearance(next);
@@ -80,14 +86,26 @@ export function createStore() {
         notice: null,
       });
     } catch (error) {
-      if (disposed || activeController !== controller || error.name === 'AbortError') return;
+      if (disposed || activeController !== controller || error.name === 'AbortError') {
+        return;
+      }
       activeController = null;
-    emit({ loaded: false, mode: 'none', image: null, engine: null, phase: 'loadError', error: null, notice: null });
+      emit({
+        loaded: false,
+        mode: 'none',
+        image: null,
+        engine: null,
+        phase: 'loadError',
+        error: null,
+        notice: null,
+      });
     }
   }
 
   async function save(file) {
-    if (disposed || isBusyPhase(snapshot.phase)) return;
+    if (disposed || isBusyPhase(snapshot.phase)) {
+      return;
+    }
     if (!file || !ACCEPTED_TYPES.has(file.type)) {
       emit({ error: 'invalidType', notice: null });
       return;
@@ -100,8 +118,12 @@ export function createStore() {
       emit({ error: 'tooLarge', notice: null });
       return;
     }
-    if (!snapshot.loaded) return;
-    if (activeController !== null) activeController.abort();
+    if (!snapshot.loaded) {
+      return;
+    }
+    if (activeController !== null) {
+      activeController.abort();
+    }
     const controller = new AbortController();
     activeController = controller;
     emit({ phase: 'saving', error: null, notice: null });
@@ -119,7 +141,9 @@ export function createStore() {
         error.code = 'bad-response';
         throw error;
       }
-      if (disposed || activeController !== controller) return;
+      if (disposed || activeController !== controller) {
+        return;
+      }
       activeController = null;
       const appearance = adoptAppearance(next);
       emit({
@@ -133,28 +157,41 @@ export function createStore() {
         notice: 'saved',
       });
     } catch (error) {
-      if (disposed || activeController !== controller || error.name === 'AbortError') return;
+      if (disposed || activeController !== controller || error.name === 'AbortError') {
+        return;
+      }
       activeController = null;
       emit({ phase: 'idle', error: errorKey(error, 'saveFailed'), notice: null });
     }
   }
 
   async function clear() {
-    if (disposed || isBusyPhase(snapshot.phase)) return;
-    if (!snapshot.loaded) return;
-    if (activeController !== null) activeController.abort();
+    if (disposed || isBusyPhase(snapshot.phase)) {
+      return;
+    }
+    if (!snapshot.loaded) {
+      return;
+    }
+    if (activeController !== null) {
+      activeController.abort();
+    }
     const controller = new AbortController();
     activeController = controller;
     emit({ phase: 'clearing', error: null, notice: null });
     try {
-      const payload = await requestJson(IMAGE_PATH, { method: 'DELETE', signal: controller.signal });
+      const payload = await requestJson(IMAGE_PATH, {
+        method: 'DELETE',
+        signal: controller.signal,
+      });
       const next = parsePayload(payload);
       if (next.image !== null) {
         const error = new Error('Reset response still contained an image');
         error.code = 'bad-response';
         throw error;
       }
-      if (disposed || activeController !== controller) return;
+      if (disposed || activeController !== controller) {
+        return;
+      }
       activeController = null;
       const appearance = adoptAppearance(next);
       emit({
@@ -168,15 +205,21 @@ export function createStore() {
         notice: 'cleared',
       });
     } catch (error) {
-      if (disposed || activeController !== controller || error.name === 'AbortError') return;
+      if (disposed || activeController !== controller || error.name === 'AbortError') {
+        return;
+      }
       activeController = null;
       emit({ phase: 'idle', error: errorKey(error, 'clearFailed'), notice: null });
     }
   }
 
   async function followDesktop() {
-    if (disposed || isBusyPhase(snapshot.phase) || !snapshot.loaded) return;
-    if (activeController !== null) activeController.abort();
+    if (disposed || isBusyPhase(snapshot.phase) || !snapshot.loaded) {
+      return;
+    }
+    if (activeController !== null) {
+      activeController.abort();
+    }
     const controller = new AbortController();
     activeController = controller;
     emit({ phase: 'following', error: null, notice: null });
@@ -188,7 +231,9 @@ export function createStore() {
         error.code = 'bad-response';
         throw error;
       }
-      if (disposed || activeController !== controller) return;
+      if (disposed || activeController !== controller) {
+        return;
+      }
       activeController = null;
       const appearance = adoptAppearance(next);
       emit({
@@ -202,27 +247,43 @@ export function createStore() {
         notice: next.image === null ? null : 'following',
       });
     } catch (error) {
-      if (disposed || activeController !== controller || error.name === 'AbortError') return;
+      if (disposed || activeController !== controller || error.name === 'AbortError') {
+        return;
+      }
       activeController = null;
       emit({ phase: 'idle', error: errorKey(error, 'followFailed'), notice: null });
     }
   }
 
   async function unfollowDesktop() {
-    if (disposed || isBusyPhase(snapshot.phase) || !snapshot.loaded || snapshot.mode !== 'desktop') return;
-    if (activeController !== null) activeController.abort();
+    if (
+      disposed ||
+      isBusyPhase(snapshot.phase) ||
+      !snapshot.loaded ||
+      snapshot.mode !== 'desktop'
+    ) {
+      return;
+    }
+    if (activeController !== null) {
+      activeController.abort();
+    }
     const controller = new AbortController();
     activeController = controller;
     emit({ phase: 'unfollowing', error: null, notice: null });
     try {
-      const payload = await requestJson(DESKTOP_PATH, { method: 'DELETE', signal: controller.signal });
+      const payload = await requestJson(DESKTOP_PATH, {
+        method: 'DELETE',
+        signal: controller.signal,
+      });
       const next = parsePayload(payload);
       if (next.mode === 'desktop') {
         const error = new Error('Desktop stop response was malformed');
         error.code = 'bad-response';
         throw error;
       }
-      if (disposed || activeController !== controller) return;
+      if (disposed || activeController !== controller) {
+        return;
+      }
       activeController = null;
       const appearance = adoptAppearance(next);
       emit({
@@ -236,27 +297,38 @@ export function createStore() {
         notice: null,
       });
     } catch (error) {
-      if (disposed || activeController !== controller || error.name === 'AbortError') return;
+      if (disposed || activeController !== controller || error.name === 'AbortError') {
+        return;
+      }
       activeController = null;
       emit({ phase: 'idle', error: errorKey(error, 'unfollowFailed'), notice: null });
     }
   }
 
   async function followWallpaperEngine() {
-    if (disposed || isBusyPhase(snapshot.phase) || !snapshot.loaded) return;
-    if (activeController !== null) activeController.abort();
+    if (disposed || isBusyPhase(snapshot.phase) || !snapshot.loaded) {
+      return;
+    }
+    if (activeController !== null) {
+      activeController.abort();
+    }
     const controller = new AbortController();
     activeController = controller;
     emit({ phase: 'following', error: null, notice: null });
     try {
-      const payload = await requestJson(WALLPAPER_ENGINE_PATH, { method: 'PUT', signal: controller.signal });
+      const payload = await requestJson(WALLPAPER_ENGINE_PATH, {
+        method: 'PUT',
+        signal: controller.signal,
+      });
       const next = parsePayload(payload);
       if (next.mode !== 'wallpaper-engine') {
         const error = new Error('Wallpaper Engine follow response was malformed');
         error.code = 'bad-response';
         throw error;
       }
-      if (disposed || activeController !== controller) return;
+      if (disposed || activeController !== controller) {
+        return;
+      }
       activeController = null;
       const appearance = adoptAppearance(next);
       emit({
@@ -270,27 +342,43 @@ export function createStore() {
         notice: next.image === null ? null : 'wpeFollowing',
       });
     } catch (error) {
-      if (disposed || activeController !== controller || error.name === 'AbortError') return;
+      if (disposed || activeController !== controller || error.name === 'AbortError') {
+        return;
+      }
       activeController = null;
       emit({ phase: 'idle', error: errorKey(error, 'wpeFollowFailed'), notice: null });
     }
   }
 
   async function unfollowWallpaperEngine() {
-    if (disposed || isBusyPhase(snapshot.phase) || !snapshot.loaded || snapshot.mode !== 'wallpaper-engine') return;
-    if (activeController !== null) activeController.abort();
+    if (
+      disposed ||
+      isBusyPhase(snapshot.phase) ||
+      !snapshot.loaded ||
+      snapshot.mode !== 'wallpaper-engine'
+    ) {
+      return;
+    }
+    if (activeController !== null) {
+      activeController.abort();
+    }
     const controller = new AbortController();
     activeController = controller;
     emit({ phase: 'unfollowing', error: null, notice: null });
     try {
-      const payload = await requestJson(WALLPAPER_ENGINE_PATH, { method: 'DELETE', signal: controller.signal });
+      const payload = await requestJson(WALLPAPER_ENGINE_PATH, {
+        method: 'DELETE',
+        signal: controller.signal,
+      });
       const next = parsePayload(payload);
       if (next.mode === 'wallpaper-engine') {
         const error = new Error('Wallpaper Engine stop response was malformed');
         error.code = 'bad-response';
         throw error;
       }
-      if (disposed || activeController !== controller) return;
+      if (disposed || activeController !== controller) {
+        return;
+      }
       activeController = null;
       const appearance = adoptAppearance(next);
       emit({
@@ -304,7 +392,9 @@ export function createStore() {
         notice: null,
       });
     } catch (error) {
-      if (disposed || activeController !== controller || error.name === 'AbortError') return;
+      if (disposed || activeController !== controller || error.name === 'AbortError') {
+        return;
+      }
       activeController = null;
       emit({ phase: 'idle', error: errorKey(error, 'wpeUnfollowFailed'), notice: null });
     }
@@ -312,19 +402,25 @@ export function createStore() {
 
   async function refreshDesktop() {
     const followingSnapshot = snapshot.mode === 'desktop' || snapshot.mode === 'wallpaper-engine';
-    if (disposed || !followingSnapshot || snapshot.phase !== 'idle' || activeController !== null) return;
+    if (disposed || !followingSnapshot || snapshot.phase !== 'idle' || activeController !== null) {
+      return;
+    }
     const controller = new AbortController();
     activeController = controller;
     try {
       const payload = await requestJson(STATE_PATH, { signal: controller.signal });
-      if (disposed || activeController !== controller) return;
+      if (disposed || activeController !== controller) {
+        return;
+      }
       const next = parsePayload(payload);
       activeController = null;
       const appearance = adoptAppearance(next);
-      if (next.mode !== snapshot.mode
-        || (next.image && next.image.version) !== (snapshot.image && snapshot.image.version)
-        || JSON.stringify(next.engine) !== JSON.stringify(snapshot.engine)
-        || !appearanceEquals(appearance, snapshot)) {
+      if (
+        next.mode !== snapshot.mode ||
+        (next.image && next.image.version) !== (snapshot.image && snapshot.image.version) ||
+        JSON.stringify(next.engine) !== JSON.stringify(snapshot.engine) ||
+        !appearanceEquals(appearance, snapshot)
+      ) {
         emit({
           loaded: true,
           mode: next.mode,
@@ -334,12 +430,16 @@ export function createStore() {
         });
       }
     } catch {
-      if (activeController === controller) activeController = null;
+      if (activeController === controller) {
+        activeController = null;
+      }
     }
   }
 
   async function flushAppearance() {
-    if (disposed || desiredAppearance === null || appearanceSaving) return;
+    if (disposed || desiredAppearance === null || appearanceSaving) {
+      return;
+    }
     const value = { ...desiredAppearance };
     appearanceSaving = true;
     try {
@@ -348,15 +448,21 @@ export function createStore() {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(value),
       });
-      if (disposed) return;
+      if (disposed) {
+        return;
+      }
       const saved = normalizeAppearance(payload);
       lastSavedAppearance = saved;
       if (desiredAppearance !== null && appearanceEquals(desiredAppearance, value)) {
         desiredAppearance = null;
-        if (!appearanceEquals(saved, snapshot)) emit({ ...saved });
+        if (!appearanceEquals(saved, snapshot)) {
+          emit({ ...saved });
+        }
       }
     } catch {
-      if (disposed) return;
+      if (disposed) {
+        return;
+      }
       if (desiredAppearance !== null && appearanceEquals(desiredAppearance, value)) {
         desiredAppearance = null;
         emit({ ...lastSavedAppearance, error: 'appearanceSaveFailed', notice: null });
@@ -373,23 +479,46 @@ export function createStore() {
   }
 
   function adjustAppearance(field, value) {
-    if (disposed) return;
-    const next = { ...(desiredAppearance === null ? pickAppearance(snapshot) : desiredAppearance) };
-    if (field === 'opacity') {
-      if (!Number.isInteger(value)) return;
-      next.opacity = Math.max(MIN_OPACITY, Math.min(MAX_OPACITY, value));
-    } else if (field === 'fade') {
-      if (!Number.isInteger(value)) return;
-      next.fade = Math.max(MIN_FADE, Math.min(MAX_FADE, value));
-    } else if (field === 'acrylic') {
-      if (typeof value !== 'boolean') return;
-      next.acrylic = value;
-    } else {
+    if (disposed) {
       return;
     }
-    if (desiredAppearance === null && appearanceEquals(next, snapshot)) return;
+    const next = { ...(desiredAppearance === null ? pickAppearance(snapshot) : desiredAppearance) };
+    switch (field) {
+      case 'opacity': {
+        if (!Number.isInteger(value)) {
+          return;
+        }
+        next.opacity = Math.max(MIN_OPACITY, Math.min(MAX_OPACITY, value));
+
+        break;
+      }
+      case 'fade': {
+        if (!Number.isInteger(value)) {
+          return;
+        }
+        next.fade = Math.max(MIN_FADE, Math.min(MAX_FADE, value));
+
+        break;
+      }
+      case 'acrylic': {
+        if (typeof value !== 'boolean') {
+          return;
+        }
+        next.acrylic = value;
+
+        break;
+      }
+      default: {
+        return;
+      }
+    }
+    if (desiredAppearance === null && appearanceEquals(next, snapshot)) {
+      return;
+    }
     desiredAppearance = next;
-    if (appearanceTimer !== null) clearTimeout(appearanceTimer);
+    if (appearanceTimer !== null) {
+      clearTimeout(appearanceTimer);
+    }
     appearanceTimer = setTimeout(() => {
       appearanceTimer = null;
       void flushAppearance();
@@ -399,7 +528,9 @@ export function createStore() {
 
   function subscribe(listener) {
     listeners.add(listener);
-    return () => { listeners.delete(listener); };
+    return () => {
+      listeners.delete(listener);
+    };
   }
 
   function getSnapshot() {
@@ -407,24 +538,38 @@ export function createStore() {
   }
 
   function dismissTransient() {
-    if (snapshot.error === null && snapshot.notice === null) return;
+    if (snapshot.error === null && snapshot.notice === null) {
+      return;
+    }
     emit({ error: null, notice: null });
   }
 
   function reportEngineStatus(status) {
-    if (disposed) return;
-    const next = status && typeof status === 'object'
-      ? { state: String(status.state || 'idle'), message: typeof status.message === 'string' ? status.message.slice(0, 400) : '' }
-      : null;
-    if (JSON.stringify(next) === JSON.stringify(snapshot.engineStatus)) return;
+    if (disposed) {
+      return;
+    }
+    const next =
+      status && typeof status === 'object'
+        ? {
+            state: String(status.state || 'idle'),
+            message: typeof status.message === 'string' ? status.message.slice(0, 400) : '',
+          }
+        : null;
+    if (JSON.stringify(next) === JSON.stringify(snapshot.engineStatus)) {
+      return;
+    }
     emit({ engineStatus: next });
   }
 
   function dispose() {
     disposed = true;
-    if (activeController !== null) activeController.abort();
+    if (activeController !== null) {
+      activeController.abort();
+    }
     activeController = null;
-    if (appearanceTimer !== null) clearTimeout(appearanceTimer);
+    if (appearanceTimer !== null) {
+      clearTimeout(appearanceTimer);
+    }
     appearanceTimer = null;
     desiredAppearance = null;
     listeners.clear();
