@@ -1,4 +1,4 @@
-import { DEFAULT_APPEARANCE, appearanceEquals } from '../../shared/appearance.js';
+import { appearanceEquals, DEFAULT_APPEARANCE } from '../../shared/appearance.js';
 import {
   ACRYLIC_FILTER,
   CHAT_MESSAGE_ALPHA,

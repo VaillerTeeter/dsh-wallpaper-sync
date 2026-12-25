@@ -240,10 +240,10 @@ function sliderRow({ t, titleKey, hint, value, minimum, maximum, busy, onChange 
   );
 }
 
-function appearanceControls({ React, t, state, view, handlers }) {
+function appearanceControls({ react, t, state, view, handlers }) {
   const acrylicHint = view.liveWallpaper ? t('acrylicLiveHint') : t('acrylicHint');
   return h(
-    React.Fragment,
+    react.Fragment,
     null,
     switchRow({
       t,
@@ -281,7 +281,7 @@ function previewSource(followWallpaperEngine, engine, image) {
   if (!image) {
     return null;
   }
-  if (followWallpaperEngine && engine && engine.previewUrl) {
+  if (followWallpaperEngine && engine?.previewUrl) {
     return engine.previewUrl;
   }
   return image.url;
@@ -346,7 +346,7 @@ function actionsBlock({ store, handlers, view, image, resetLabel, primaryLabel }
   );
 }
 
-function settingsContent({ React, t, state, view, handlers, store }) {
+function settingsContent({ react, t, state, view, handlers, store }) {
   const { followDesktop, followWallpaperEngine, busy, switching, image, engine, engineStatus } =
     view;
   const primaryLabel = primaryActionLabel(t, state.phase, switching, image);
@@ -364,7 +364,7 @@ function settingsContent({ React, t, state, view, handlers, store }) {
   });
   const sourceHint = sourceHintFor(t, followDesktop, followWallpaperEngine, engine, engineStatus);
   return h(
-    React.Fragment,
+    react.Fragment,
     null,
     switchRow({
       t,
@@ -382,7 +382,7 @@ function settingsContent({ React, t, state, view, handlers, store }) {
       disabled: busy,
       onToggle: handlers.toggleFollowWallpaperEngine,
     }),
-    image ? appearanceControls({ React, t, state, view, handlers }) : null,
+    image ? appearanceControls({ react, t, state, view, handlers }) : null,
     previewBlock({ t, image, followWallpaperEngine, engine, emptyTitle, emptyHint }),
     h(
       'div',
@@ -413,7 +413,7 @@ export function BackgroundSection({ store, t }) {
   } else if (view.loadFailed) {
     content = errorContent(t, store);
   } else {
-    content = settingsContent({ React, t, state, view, handlers, store });
+    content = settingsContent({ react: React, t, state, view, handlers, store });
   }
   return h(
     'div',
