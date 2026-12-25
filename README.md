@@ -92,9 +92,9 @@ Host 端（`src/index.js`、`src/host/`、`src/wpe/`、`src/shared/`）由 Node 
 
 ## 发布
 
-更新 `package.json` 的 `version` 后推送并创建 GitHub Release（tag 使用 `vX.Y.Z` 或 `X.Y.Z`）；`Publish npm` 工作流会运行测试并通过 npm Trusted Publishing（OIDC）发布带 provenance 的包。
+更新 `package.json` 的 `version` 后推送对应 tag（使用 `vX.Y.Z` 格式）；`Publish npm` 工作流会校验 tag 与版本一致，运行测试后使用 GitHub Actions 的 `NPM_TOKEN` secret 发布带 provenance 的包。
 
-首次发布需先由维护者将包发布到 npm，并在 npm 包设置的 Trusted Publishers 中添加本仓库的 `publish.yml` 工作流。
+首次和后续发布都只通过推送 `v*` tag 触发该工作流；不要从本地手动执行 `npm publish`。
 
 ## 相关链接
 
