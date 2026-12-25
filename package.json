@@ -60,6 +60,26 @@
     }
   },
   "devDependencies": {
-    "esbuild": "^0.28.2"
+    "@biomejs/biome": "^1.9.4",
+    "@commitlint/cli": "^19.6.0",
+    "@commitlint/config-conventional": "^19.6.0",
+    "@ls-lint/ls-lint": "^2.3.2",
+    "@prantlf/jsonlint": "^16.1.0",
+    "conventional-changelog-conventionalcommits": "^8.0.0",
+    "cspell": "^8.17.1",
+    "editorconfig-checker": "^6.1.0",
+    "esbuild": "^0.28.2",
+    "eslint": "^8.57.1",
+    "eslint-plugin-import": "^2.32.0",
+    "eslint-plugin-jsdoc": "^48.11.0",
+    "eslint-plugin-n": "^17.24.0",
+    "eslint-plugin-promise": "^6.6.0",
+    "eslint-plugin-security": "^2.1.1",
+    "eslint-plugin-sonarjs": "^0.25.1",
+    "eslint-plugin-unicorn": "^52.0.0",
+    "knip": "5.38.0",
+    "license-checker": "^25.0.1",
+    "prettier": "^3.10.3",
+    "typescript": "5.9.3"
   }
 }

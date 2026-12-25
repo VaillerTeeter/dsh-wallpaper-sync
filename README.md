@@ -69,7 +69,7 @@
 
 ## 开发与验证
 
-需要 Node.js 与 npm。`esbuild` 只是开发依赖；安装到 DSH 的 `tgz` 已包含构建好的 `lib/client.js`，运行时不需要安装依赖或再构建。
+需要 Node.js 与 npm。`esbuild` 与各类 lint/检查工具都只是开发依赖，由 Dependabot 按 npm、pip 与 GitHub Actions 清单提示升级；安装到 DSH 的 `tgz` 已包含构建好的 `lib/client.js`，运行时不需要安装依赖或再构建。
 
 ```powershell
 npm install

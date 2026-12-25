@@ -69,12 +69,14 @@ dsh-wallpaper-sync/
 ├─ CONTRIBUTING.md  # Contribution guide covering local development, branch/commit flow, and PR requirements.
 ├─ cordis.patch.yml  # DSH bundle load declaration for this plugin.
 ├─ LICENSE  # GNU General Public License v3 legal text.
-├─ package-lock.json  # npm lockfile for the esbuild development toolchain.
-├─ package.json  # npm/DSH manifest: exports, build/test scripts, esbuild devDependency, bundle and client metadata.
+├─ package-lock.json  # npm lockfile for the development, build, and lint toolchain.
+├─ package.json  # npm/DSH manifest: exports, build/test scripts, lint tooling devDependencies, bundle and client metadata.
 ├─ README.md  # Primary Chinese documentation; it is the functional source of truth.
+├─ requirements-dev.txt  # Pinned Python tooling used by the lint workflow (yamllint).
+├─ requirements.txt  # Pinned Python tooling used by the lint workflow (semgrep).
 ├─ SECURITY.md  # Security policy and vulnerability reporting guidance.
 ├─ .github/
-│  ├─ dependabot.yml  # Dependabot update config for npm and GitHub Actions.
+│  ├─ dependabot.yml  # Dependabot update config for npm, pip, and GitHub Actions.
 │  ├─ PULL_REQUEST_TEMPLATE.md  # Pull request description template.
 │  ├─ docs/
 │  │  └─ ci/

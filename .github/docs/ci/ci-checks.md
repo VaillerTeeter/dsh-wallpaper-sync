@@ -60,11 +60,11 @@
 
 ## YAML Lint Strict
 
-使用 `yamllint==1.35.1` 再检查一次 `.github/` 之外、排除 `node_modules` 和 `vendor` 的 `*.yml` / `*.yaml`，配置同样为 [.yamllint.yml](../../../.lintrc/general/.yamllint.yml)。
+通过 `requirements-dev.txt` 安装固定版本的 `yamllint`，再检查一次 `.github/` 之外、排除 `node_modules` 和 `vendor` 的 `*.yml` / `*.yaml`，配置同样为 [.yamllint.yml](../../../.lintrc/general/.yamllint.yml)。依赖版本由 Dependabot 的 `pip` 生态更新。
 
 ## JSON Lint
 
-使用 `@prantlf/jsonlint@16.0.0` 与 `prettier@3.4.2` 检查 JSON：
+使用 `npm ci` 安装的本地 `@prantlf/jsonlint` 与 `prettier` 检查 JSON：
 
 - 范围：`package.json`、`package-lock.json`、`locale/*.json` 等
 - 排除：`.github/`、`.lintrc/`、`.vscode/`、`.git/`、`node_modules/`、`vendor/`
@@ -72,7 +72,7 @@
 
 ## EditorConfig Lint
 
-使用 `editorconfig-checker v3.0.3` 对仓库执行 [.editorconfig](../../../.editorconfig) 检查，工作流在 `.editorconfig` 不存在时跳过。
+使用 `devDependencies` 中的 npm 包 `editorconfig-checker` 对仓库执行 [.editorconfig](../../../.editorconfig) 检查，工作流在 `.editorconfig` 不存在时跳过。
 
 ## GitHub Actions Lint
 
@@ -108,15 +108,15 @@
 
 ### License 合规检查
 
-- 仅运行 Node.js 检查：`license-checker --onlyAllow "MIT;Apache-2.0;BSD-2-Clause;BSD-3-Clause;ISC;CC0-1.0;Unlicense;0BSD" --excludePrivatePackages`
+- 仅运行 Node.js 检查：`license-checker --production --onlyAllow "MIT;Apache-2.0;BSD-2-Clause;BSD-3-Clause;ISC;CC0-1.0;Unlicense;0BSD" --excludePrivatePackages`
 - [.licensed.yml](../../../.lintrc/security/.licensed.yml) 只启用 `npm` 来源，允许的许可证与上面的列表一致
-- 实际依赖：开发依赖为 `esbuild`（MIT）；`react` 由 DSH 客户端模块表注入，不是 npm 依赖
+- 实际运行时不带任何 npm 依赖；`esbuild` 与 ESLint、Prettier、Knip、TypeScript、CSpell 等 lint 工具都只属于开发依赖，不会打进安装包，也不参与发布产物的许可证检查；`react` 由 DSH 客户端模块表注入，不是 npm 依赖
 
 ---
 
 ## JavaScript 代码检查说明
 
-`js-lint` 使用 Node.js 22，安装 ESLint 8、Prettier 3 及配置引用的插件，对 `*.js / *.jsx / *.mjs / *.cjs` 执行两层检查。
+`js-lint` 使用 Node.js 22，通过 `npm ci` 安装 `package.json` 中的 ESLint 8、Prettier 3 及配置引用的插件，对 `*.js / *.jsx / *.mjs / *.cjs` 执行两层检查。
 
 - 排除：`.github/`、`.lintrc/`、`.git/`、`node_modules/`、`coverage/`、`lib/`、`vendor/`、`test/.tmp-*`
 - Prettier 仅检查格式；ESLint 以 `--max-warnings 0` 运行，任何 warning 或 error 都会失败
@@ -178,7 +178,7 @@ ESLint、Prettier 均为严格校验；当前源码即使存在风格或复杂�
 
 ## Knip 死代码检测说明
 
-使用 `knip@5.38.0` 检查未使用文件、依赖、导出、未解析导入、重复导出等；配置中全部规则均为 `error`，且 `includeEntryExports: true`。
+使用 `devDependencies` 中固定版本的 `knip@5.38.0` 与兼容的 `typescript@5.9.3` 检查未使用文件、依赖、导出、未解析导入、重复导出等；配置中全部规则均为 `error`，且 `includeEntryExports: true`。两者都由 Dependabot 提示升级，不兼容的大版本会先经过 CI 验证。
 
 配置：[knip.json](../../../.lintrc/frontend/knip.json)
 
@@ -187,7 +187,7 @@ ESLint、Prettier 均为严格校验；当前源码即使存在风格或复杂�
 | 入口 | `src/index.js`、`src/client/index.js`、`scripts/build-client.mjs`、`test/**/*.mjs` |
 | 分析范围 | `src/**/*.js`、`scripts/**/*.mjs`、`test/**/*.mjs` |
 | 忽略路径 | `.github/**`、`.lintrc/**`、`.vscode/**`、`node_modules/**`、`lib/**`、`vendor/**`、`dist/**`、`build/**`、`coverage/**`、`test/.tmp-*/**`、`*.config.{js,ts,mjs,cjs}`、`eslint.config.*`、`prettier.config.*` |
-| 外部注入依赖 | `esbuild`（通过 CLI 路径调用）、`react`（由 DSH 客户端模块表注入） |
+| 外部注入依赖 | `esbuild` 与各类 lint 工具（仅通过命令或配置调用，不经源码 import）、`react`（由 DSH 客户端模块表注入） |
 
 ## Vale 文档质量检查说明
 
