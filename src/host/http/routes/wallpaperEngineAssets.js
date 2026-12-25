@@ -1,5 +1,5 @@
 import { WALLPAPER_ENGINE_ASSETS_PATH } from '../../../shared/endpoints.js';
-import { serveWallpaperEngineAsset } from '../../../wpe/index.js';
+import { serveWallpaperEngineAsset } from '../../../wpe/assets.js';
 import { isOwner, sendJson } from '../respond.js';
 
 export async function wallpaperEngineAssetsHandler(req, res, peer) {

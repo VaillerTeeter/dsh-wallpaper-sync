@@ -1,5 +1,5 @@
-import { MAX_FADE, MAX_OPACITY, MIN_FADE, MIN_OPACITY } from '../constants.js';
-import { ENGINE_TYPE_KEYS } from '../i18n/index.js';
+import { MAX_FADE, MAX_OPACITY, MIN_FADE, MIN_OPACITY } from '../../shared/appearance.js';
+import { ENGINE_TYPE_KEYS } from '../i18n/engineTypes.js';
 import { isBusyPhase } from '../model/state.js';
 import { getReact, h } from '../runtime.js';
 
@@ -117,31 +117,37 @@ function deriveViewState(state) {
 
 function createHandlers(store, inputRef, state, view) {
   const choose = () => {
-    if (!view.busy && !view.following && inputRef.current !== null) {
+    if (!(view.busy || view.following || inputRef.current === null)) {
       inputRef.current.click();
     }
   };
   const onFile = (event) => {
     const input = event.currentTarget;
-    const file = input.files && input.files[0];
+    const file = input.files?.[0];
     input.value = '';
     if (file) {
-      void store.save(file);
+      store.save(file);
     }
   };
   const toggleFollow = () => {
     if (view.busy) {
       return;
     }
-    void (view.followDesktop ? store.unfollowDesktop() : store.followDesktop());
+    if (view.followDesktop) {
+      store.unfollowDesktop();
+    } else {
+      store.followDesktop();
+    }
   };
   const toggleFollowWallpaperEngine = () => {
     if (view.busy) {
       return;
     }
-    void (view.followWallpaperEngine
-      ? store.unfollowWallpaperEngine()
-      : store.followWallpaperEngine());
+    if (view.followWallpaperEngine) {
+      store.unfollowWallpaperEngine();
+    } else {
+      store.followWallpaperEngine();
+    }
   };
   const onAppearance = (field) => (event) => {
     store.adjustAppearance(field, Number(event.currentTarget.value));
@@ -174,7 +180,7 @@ function errorContent(t, store) {
         type: 'button',
         className: 'dsh-bgskin-button dsh-bgskin-outline',
         onClick: () => {
-          void store.load();
+          store.load();
         },
       },
       t('retry'),
@@ -319,7 +325,7 @@ function actionsBlock({ store, handlers, view, image, resetLabel, primaryLabel }
             className: 'dsh-bgskin-button dsh-bgskin-outline',
             disabled: view.busy,
             onClick: () => {
-              void store.clear();
+              store.clear();
             },
           },
           resetLabel,

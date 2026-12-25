@@ -1,4 +1,4 @@
-import { readFile, mkdir, rm } from 'node:fs/promises';
+import { mkdir, readFile, rm } from 'node:fs/promises';
 
 import { preferencePath, storageDirectory } from '../config.js';
 

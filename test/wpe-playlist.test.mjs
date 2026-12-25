@@ -4,7 +4,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { getActiveWallpaper } from '../src/wpe/index.js';
+import { getActiveWallpaper } from '../src/wpe/active.js';
 import { parsePlaylistState } from '../src/wpe/playlist.js';
 
 const testDir = path.dirname(fileURLToPath(import.meta.url));
@@ -71,14 +71,14 @@ async function createFixture(t) {
   const project = (id) => path.join(workshop, id, 'project.json');
   const wpeRoot = workshop.split(path.sep).join('/');
   const wpePath = (id) => `${wpeRoot}/${id}/project.json`;
-  const env = {
-    DSH_WPE_INSTALL_DIR: install,
-    DSH_WPE_STEAM_ROOT: path.join(tmp, 'no-steam'),
-    DSH_WPE_WORKSHOP_ROOTS: workshop,
-    DSH_WPE_PROFILE: 'tester',
-    USERNAME: 'tester',
-    SystemRoot: path.join(tmp, 'no-windows'),
-  };
+  const env = Object.fromEntries([
+    ['DSH_WPE_INSTALL_DIR', install],
+    ['DSH_WPE_STEAM_ROOT', path.join(tmp, 'no-steam')],
+    ['DSH_WPE_WORKSHOP_ROOTS', workshop],
+    ['DSH_WPE_PROFILE', 'tester'],
+    ['USERNAME', 'tester'],
+    ['SystemRoot', path.join(tmp, 'no-windows')],
+  ]);
   const configPath = path.join(install, 'config.json');
   const playlistPath = path.join(install, 'bin', 'playliststate.bin');
   const writeConfig = async (file, when, monitor = 'Monitor0') => {

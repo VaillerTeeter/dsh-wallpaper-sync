@@ -5,14 +5,12 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import {
-  getActiveWallpaper,
-  getWallpaperEngineInventory,
-  serveWallpaperEngineAsset,
-  serveWebWallGl,
-} from '../src/wpe/index.js';
+import { getActiveWallpaper } from '../src/wpe/active.js';
+import { serveWallpaperEngineAsset } from '../src/wpe/assets.js';
+import { getWallpaperEngineInventory } from '../src/wpe/inventory.js';
 import { safeRelative } from '../src/wpe/paths.js';
 import { inspectProject } from '../src/wpe/projects.js';
+import { serveWebWallGl } from '../src/wpe/renderer.js';
 
 const PROJECT_MANIFEST = 'project.json';
 const CONTENT_TYPE = 'content-type';
@@ -26,12 +24,12 @@ async function writeJson(file, value) {
 }
 
 function fixtureSelection(file) {
+  const monitor = Object.fromEntries([['Monitor0', { file }]]);
+  const selected = Object.fromEntries([['selectedwallpapers', monitor]]);
   return {
     tester: {
       general: {
-        wallpaperconfig: {
-          selectedwallpapers: { Monitor0: { file } },
-        },
+        wallpaperconfig: selected,
       },
     },
   };
@@ -92,14 +90,14 @@ async function createFixture() {
     presetDir: path.join(projects, 'myprojects', 'PresetOne'),
   };
   await writeProjectFixtures(paths);
-  const env = {
-    DSH_WPE_INSTALL_DIR: install,
-    DSH_WPE_STEAM_ROOT: path.join(tmp, 'no-steam'),
-    DSH_WPE_WORKSHOP_ROOTS: workshop,
-    DSH_WPE_PROFILE: 'tester',
-    USERNAME: 'tester',
-    SystemRoot: path.join(tmp, 'no-windows'),
-  };
+  const env = Object.fromEntries([
+    ['DSH_WPE_INSTALL_DIR', install],
+    ['DSH_WPE_STEAM_ROOT', path.join(tmp, 'no-steam')],
+    ['DSH_WPE_WORKSHOP_ROOTS', workshop],
+    ['DSH_WPE_PROFILE', 'tester'],
+    ['USERNAME', 'tester'],
+    ['SystemRoot', path.join(tmp, 'no-windows')],
+  ]);
   const configPath = path.join(install, 'config.json');
   const { sceneDir, videoDir, presetDir } = paths;
   await writeJson(configPath, fixtureSelection(path.join(sceneDir, PROJECT_MANIFEST)));

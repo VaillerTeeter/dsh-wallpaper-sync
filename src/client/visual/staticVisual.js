@@ -1,9 +1,8 @@
-import { appearanceEquals } from '../../shared/appearance.js';
+import { DEFAULT_APPEARANCE, appearanceEquals } from '../../shared/appearance.js';
 import {
   ACRYLIC_FILTER,
   CHAT_MESSAGE_ALPHA,
   DATA_VIEW_HEAD_ALPHA,
-  DEFAULT_APPEARANCE,
   REGION_OPACITY_OFFSET,
   THEME_SOURCE,
 } from '../constants.js';

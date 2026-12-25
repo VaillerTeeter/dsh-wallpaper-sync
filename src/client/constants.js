@@ -1,28 +1,5 @@
 import { ACCEPTED_IMAGE_TYPES } from '../shared/limits.js';
 
-export {
-  APPEARANCE_PATH,
-  DESKTOP_IMAGE_PATH,
-  DESKTOP_PATH,
-  EVENTS_PATH,
-  IMAGE_PATH,
-  STATE_PATH,
-  WALLPAPER_ENGINE_ASSETS_PATH,
-  WALLPAPER_ENGINE_PATH,
-  WALLPAPER_ENGINE_VENDOR_PATH as WALLPAPER_ENGINE_RENDERER_PATH,
-} from '../shared/endpoints.js';
-export {
-  DEFAULT_ACRYLIC,
-  DEFAULT_APPEARANCE,
-  DEFAULT_FADE,
-  DEFAULT_OPACITY,
-  MAX_FADE,
-  MAX_OPACITY,
-  MIN_FADE,
-  MIN_OPACITY,
-} from '../shared/appearance.js';
-export { MAX_IMAGE_BYTES } from '../shared/limits.js';
-
 export const PLUGIN_ID = 'dsh-wallpaper-sync';
 export const NS = 'backgroundSkin';
 export const DESKTOP_POLL_MS = 1000;

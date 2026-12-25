@@ -1,4 +1,4 @@
-import { getWallpaperEngineInventory } from '../../../wpe/index.js';
+import { getWallpaperEngineInventory } from '../../../wpe/inventory.js';
 import { isOwner, sendJson, sendMethodNotAllowed } from '../respond.js';
 
 export function createWallpaperEngineInventoryHandler() {

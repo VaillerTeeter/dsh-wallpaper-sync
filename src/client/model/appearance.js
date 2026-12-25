@@ -6,7 +6,7 @@ import {
   MAX_OPACITY,
   MIN_FADE,
   MIN_OPACITY,
-} from '../constants.js';
+} from '../../shared/appearance.js';
 
 /**
  * Coerce an appearance payload into valid integer/boolean values.

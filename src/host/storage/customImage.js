@@ -31,13 +31,13 @@ export async function saveCustomImage({ body, mime, name }) {
   try {
     await writeAtomic(statePath(), JSON.stringify(meta));
   } catch (error) {
-    await rm(destination, { force: true }).catch(() => {});
+    await rm(destination, { force: true }).catch(() => null);
     throw error;
   }
   await rm(preferencePath(), { force: true });
-  await removeDesktopSnapshot().catch(() => {});
+  await removeDesktopSnapshot().catch(() => null);
   if (previous !== null && previous.version !== meta.version) {
-    await rm(imagePath(previous), { force: true }).catch(() => {});
+    await rm(imagePath(previous), { force: true }).catch(() => null);
   }
   return meta;
 }
@@ -53,7 +53,7 @@ export async function removeAllBackgrounds() {
   }
   await rm(statePath(), { force: true });
   if (previous !== null) {
-    await rm(imagePath(previous), { force: true }).catch(() => {});
+    await rm(imagePath(previous), { force: true }).catch(() => null);
   }
-  await removeDesktopSnapshot().catch(() => {});
+  await removeDesktopSnapshot().catch(() => null);
 }

@@ -68,7 +68,6 @@
     "@prantlf/jsonlint": "^16.1.0",
     "conventional-changelog-conventionalcommits": "^8.0.0",
     "cspell": "^8.17.1",
-    "editorconfig-checker": "^6.1.0",
     "esbuild": "^0.28.2",
     "eslint": "^8.57.1",
     "eslint-plugin-import": "^2.32.0",

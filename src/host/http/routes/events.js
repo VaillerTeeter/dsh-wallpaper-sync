@@ -22,7 +22,7 @@ function beginStream(res) {
 }
 
 function isOpen(stream) {
-  return !stream.closed && !stream.res.writableEnded;
+  return !(stream.closed || stream.res.writableEnded);
 }
 
 function sendUpdate(stream) {
@@ -160,9 +160,9 @@ function observeDesktopSource(stream) {
     return;
   }
   watchDesktopSource(stream, path.basename(source).toLowerCase());
-  void checkSource(stream, source);
+  checkSource(stream, source);
   stream.fallback = setInterval(() => {
-    void checkSource(stream, source);
+    checkSource(stream, source);
   }, SSE_FALLBACK_MS);
 }
 

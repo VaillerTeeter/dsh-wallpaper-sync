@@ -5,7 +5,7 @@ import { normalizeAppearance } from '../src/client/model/appearance.js';
 import { normalizeEngine } from '../src/client/model/engine.js';
 import { normalizeImage } from '../src/client/model/image.js';
 import { errorKey, isBusyPhase, parsePayload } from '../src/client/model/state.js';
-import { appearanceEquals, DEFAULT_APPEARANCE, pickAppearance } from '../src/shared/appearance.js';
+import { DEFAULT_APPEARANCE, appearanceEquals, pickAppearance } from '../src/shared/appearance.js';
 
 test('client appearance helpers keep their normalization and equality contracts', () => {
   assert.deepEqual(normalizeAppearance(null), { opacity: 70, fade: 40, acrylic: true });

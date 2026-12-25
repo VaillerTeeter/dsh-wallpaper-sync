@@ -32,3 +32,19 @@ export function pickAppearance(source) {
 export function appearanceEquals(a, b) {
   return a.opacity === b.opacity && a.fade === b.fade && a.acrylic === b.acrylic;
 }
+
+export const appearanceApi = Object.fromEntries([
+  ['DEFAULT_ACRYLIC', DEFAULT_ACRYLIC],
+  ['DEFAULT_APPEARANCE', DEFAULT_APPEARANCE],
+  ['DEFAULT_FADE', DEFAULT_FADE],
+  ['DEFAULT_OPACITY', DEFAULT_OPACITY],
+  ['MAX_FADE', MAX_FADE],
+  ['MAX_OPACITY', MAX_OPACITY],
+  ['MIN_FADE', MIN_FADE],
+  ['MIN_OPACITY', MIN_OPACITY],
+  ['appearanceEquals', appearanceEquals],
+  ['defaultAppearance', defaultAppearance],
+  ['isValidFade', isValidFade],
+  ['isValidOpacity', isValidOpacity],
+  ['pickAppearance', pickAppearance],
+]);

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 
-import { getActiveWallpaper } from '../wpe/index.js';
+import { getActiveWallpaper } from '../wpe/active.js';
 
 import { publicImage } from './media/metadata.js';
 import { readAppearance } from './storage/appearance.js';

@@ -1,5 +1,8 @@
-import { DESKTOP_POLL_MS, EVENTS_PATH, NS } from './constants.js';
-import { EN, ZH } from './i18n/index.js';
+import { EVENTS_PATH } from '../shared/endpoints.js';
+
+import { DESKTOP_POLL_MS, NS } from './constants.js';
+import { EN } from './i18n/en.js';
+import { ZH } from './i18n/zh.js';
 import { createStore } from './state/store.js';
 import { BackgroundIcon } from './ui/wallpaperIcon.js';
 import { BackgroundSection } from './ui/wallpaperSection.js';
@@ -89,7 +92,7 @@ function createDesktopSync(store) {
       try {
         source = new EventSourceClass(EVENTS_PATH);
         source.addEventListener('update', () => {
-          void store.refreshDesktop();
+          store.refreshDesktop();
         });
       } catch {
         source = null;
@@ -100,7 +103,7 @@ function createDesktopSync(store) {
   };
   const offStore = store.subscribe(syncSource);
   const timer = setInterval(() => {
-    void store.refreshDesktop();
+    store.refreshDesktop();
   }, DESKTOP_POLL_MS);
   syncSource();
   return () => {
@@ -156,5 +159,5 @@ export function apply(ctx) {
   );
   ctx.effect(() => createDesktopSync(store), 'background-skin: desktop wallpaper sync');
   registerSlots(ctx, store, t);
-  void store.load();
+  store.load();
 }

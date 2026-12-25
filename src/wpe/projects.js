@@ -88,7 +88,10 @@ async function firstDirectoryImage(dir, custom) {
     return null;
   }
   const safeDir = safeRelative(dir, custom);
-  if (!safeDir || !(await isDirectory(safeDir.absolute))) {
+  if (!safeDir) {
+    return null;
+  }
+  if (!(await isDirectory(safeDir.absolute))) {
     return null;
   }
   const names = [];
@@ -252,7 +255,7 @@ export async function inspectProject(dir, source, env) {
   const declaredType = declaredTypeOf(manifest);
   const declared = normalizeDeclaredFile(manifest.file);
   const preset = presetOf(manifest);
-  const category = !declaredType && !declared && preset ? 'preset' : 'wallpaper';
+  const category = preset && !(declaredType || declared) ? 'preset' : 'wallpaper';
   const kind = await inferProjectKind(dir, declaredType, declared, preset);
   const { file, available } = await resolveProjectFile(dir, declaredType, declared, kind);
   const preview = await resolvePreview(dir, manifest.preview);

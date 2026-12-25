@@ -296,19 +296,13 @@ jobs:
             echo "found=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Set up Node.js
+      - name: Set up editorconfig-checker
         if: steps.check.outputs.found == 'true'
-        uses: actions/setup-node@v6
-        with:
-          node-version: "lts/*"
-
-      - name: Install dependencies
-        if: steps.check.outputs.found == 'true'
-        run: npm ci
+        uses: editorconfig-checker/action-editorconfig-checker@v3.0.0
 
       - name: Run editorconfig-checker
         if: steps.check.outputs.found == 'true'
-        run: npx --no-install editorconfig-checker
+        run: editorconfig-checker
 
   biome-lint:
     name: Biome (JS/TS Unified Linter)

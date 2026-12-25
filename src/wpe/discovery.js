@@ -46,7 +46,7 @@ async function steamFromRegistry(env) {
         timeout: 4000,
       });
       const match = registryValuePattern(probe.value).exec(stdout);
-      if (match && match[1]) {
+      if (match?.[1]) {
         return path.normalize(match[1].trim());
       }
     } catch {
@@ -66,8 +66,7 @@ async function pathsFromLibraryFolders(vdfFile) {
   }
   const out = [];
   const re = /^\s*"path"\s+"([^"]+)"\s*$/gm;
-  let match;
-  while ((match = re.exec(text)) !== null) {
+  for (let match = re.exec(text); match !== null; match = re.exec(text)) {
     out.push(path.normalize(match[1].replaceAll('\\\\', '\\')));
   }
   return out;

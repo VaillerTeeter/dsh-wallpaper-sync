@@ -106,6 +106,27 @@ function sendImageFailure(res, method) {
   }
 }
 
+async function dispatchImageRequest(method, req, res, enqueue) {
+  switch (method) {
+    case 'GET':
+    case 'HEAD': {
+      await sendStoredImage(req, res);
+      return;
+    }
+    case 'PUT': {
+      await saveUploadedImage(req, res, enqueue);
+      return;
+    }
+    case 'DELETE': {
+      await deleteImage(res, enqueue);
+      return;
+    }
+    default: {
+      sendMethodNotAllowed(res, 'GET, HEAD, PUT, DELETE');
+    }
+  }
+}
+
 export function createImageHandler({ enqueue }) {
   return async (req, res, peer) => {
     if (!isOwner(peer)) {
@@ -114,19 +135,7 @@ export function createImageHandler({ enqueue }) {
     }
     const { method } = req;
     try {
-      if (method === 'GET' || method === 'HEAD') {
-        await sendStoredImage(req, res);
-        return;
-      }
-      if (method === 'PUT') {
-        await saveUploadedImage(req, res, enqueue);
-        return;
-      }
-      if (method === 'DELETE') {
-        await deleteImage(res, enqueue);
-        return;
-      }
-      sendMethodNotAllowed(res, 'GET, HEAD, PUT, DELETE');
+      await dispatchImageRequest(method, req, res, enqueue);
     } catch {
       sendImageFailure(res, method);
     }

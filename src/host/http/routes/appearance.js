@@ -37,24 +37,47 @@ function parseAppearance(source) {
   return { opacity: parsed.opacity, fade: parsed.fade, acrylic: parsed.acrylic };
 }
 
+function rejectInvalidAppearanceRequest(req, res, peer) {
+  if (!isOwner(peer)) {
+    sendJson(res, 403, { code: 'forbidden' });
+    return true;
+  }
+  if (req.method !== 'PUT') {
+    sendMethodNotAllowed(res, 'PUT');
+    return true;
+  }
+  return false;
+}
+
+async function readAcceptedAppearance(req, res) {
+  const source = await readAppearanceBody(req, res);
+  if (source === null) {
+    return null;
+  }
+  const appearance = parseAppearance(source);
+  if (appearance === null) {
+    sendJson(res, 400, { code: 'invalid-appearance' });
+    return null;
+  }
+  return appearance;
+}
+
+function sendAppearanceSaveFailure(res) {
+  if (!res.headersSent) {
+    sendJson(res, 500, { code: 'save-failed' });
+  } else if (!res.writableEnded) {
+    res.end();
+  }
+}
+
 export function createAppearanceHandler({ enqueue }) {
   return async (req, res, peer) => {
-    if (!isOwner(peer)) {
-      sendJson(res, 403, { code: 'forbidden' });
-      return;
-    }
-    if (req.method !== 'PUT') {
-      sendMethodNotAllowed(res, 'PUT');
+    if (rejectInvalidAppearanceRequest(req, res, peer)) {
       return;
     }
     try {
-      const source = await readAppearanceBody(req, res);
-      if (source === null) {
-        return;
-      }
-      const appearance = parseAppearance(source);
+      const appearance = await readAcceptedAppearance(req, res);
       if (appearance === null) {
-        sendJson(res, 400, { code: 'invalid-appearance' });
         return;
       }
       const state = await enqueue(async () => {
@@ -63,11 +86,7 @@ export function createAppearanceHandler({ enqueue }) {
       });
       sendJson(res, 200, state);
     } catch {
-      if (!res.headersSent) {
-        sendJson(res, 500, { code: 'save-failed' });
-      } else if (!res.writableEnded) {
-        res.end();
-      }
+      sendAppearanceSaveFailure(res);
     }
   };
 }

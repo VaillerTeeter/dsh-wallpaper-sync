@@ -1,4 +1,4 @@
-import { serveWebWallGl } from '../../../wpe/index.js';
+import { serveWebWallGl } from '../../../wpe/renderer.js';
 import { isOwner, sendJson } from '../respond.js';
 
 export async function wallpaperEngineVendorHandler(req, res, peer) {

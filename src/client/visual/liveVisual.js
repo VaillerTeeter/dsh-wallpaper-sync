@@ -1,7 +1,5 @@
-import {
-  WALLPAPER_ENGINE_RENDERER_PATH,
-  WALLPAPER_ENGINE_RENDERER_REVISION,
-} from '../constants.js';
+import { WALLPAPER_ENGINE_VENDOR_PATH as WALLPAPER_ENGINE_RENDERER_PATH } from '../../shared/endpoints.js';
+import { WALLPAPER_ENGINE_RENDERER_REVISION } from '../constants.js';
 
 function rendererReady() {
   return (
@@ -11,10 +9,8 @@ function rendererReady() {
   );
 }
 
-function refreshLiveVisual() {
-  // The live renderer owns its own animation loop; theme/scope changes
-  // are CSS-only and need no remount.
-}
+// The live renderer owns its own animation loop; theme/scope changes are CSS-only.
+const refreshLiveVisual = () => null;
 
 function destroyProduct(state, value) {
   if (value === null || typeof value !== 'object' || typeof value.destroy !== 'function') {
@@ -116,18 +112,18 @@ function stopAll(state) {
 }
 
 function errorMessage(error) {
-  return error && error.message ? String(error.message) : String(error);
+  return error?.message ? String(error.message) : String(error);
 }
 
 function handleMountError(state, engine, candidate, error) {
-  const instance = error && error.instance;
+  const instance = error?.instance ?? null;
   if (state.disposed || candidate.released) {
     destroyProduct(state, instance);
     return;
   }
   const wasActive = state.active === candidate;
   const wasPending = state.pending === candidate;
-  if (!wasActive && !wasPending) {
+  if (!(wasActive || wasPending)) {
     destroyProduct(state, instance);
     return;
   }
@@ -185,7 +181,7 @@ async function mountEngine(state, engine, candidate) {
     }
     state.onStatus({ state: 'ready' });
   } catch (error) {
-    destroyProduct(state, error && error.instance);
+    destroyProduct(state, error?.instance ?? null);
     if (stale()) {
       return;
     }
@@ -256,7 +252,7 @@ function show(state, engine) {
   const candidate = { key, layer, instance: null, released: false };
   state.pending = candidate;
   state.onStatus({ state: 'loading' });
-  void mountEngine(state, engine, candidate);
+  mountEngine(state, engine, candidate);
 }
 
 /**
@@ -264,7 +260,7 @@ function show(state, engine) {
  * @param {Function} onStatus - Callback receiving live renderer state updates.
  * @returns {object} Live visual controller.
  */
-export function createLiveVisual(onStatus = () => {}) {
+export function createLiveVisual(onStatus = () => null) {
   // `active` is the live wallpaper the user can currently see. `pending` is
   // the next target booting invisibly. Keeping active alive while the new
   // target loads avoids exposing the brighter static-snapshot fallback on

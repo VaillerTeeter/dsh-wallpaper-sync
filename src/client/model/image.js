@@ -1,4 +1,8 @@
-import { DESKTOP_IMAGE_PATH, IMAGE_PATH, WALLPAPER_ENGINE_ASSETS_PATH } from '../constants.js';
+import {
+  DESKTOP_IMAGE_PATH,
+  IMAGE_PATH,
+  WALLPAPER_ENGINE_ASSETS_PATH,
+} from '../../shared/endpoints.js';
 
 function stringOr(value, fallback) {
   return typeof value === 'string' ? value : fallback;

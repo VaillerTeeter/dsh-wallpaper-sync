@@ -1,18 +1,21 @@
-import { appearanceEquals, pickAppearance } from '../../shared/appearance.js';
 import {
-  ACCEPTED_TYPES,
-  APPEARANCE_PATH,
   DEFAULT_APPEARANCE,
-  DESKTOP_PATH,
-  IMAGE_PATH,
   MAX_FADE,
-  MAX_IMAGE_BYTES,
   MAX_OPACITY,
   MIN_FADE,
   MIN_OPACITY,
+  appearanceEquals,
+  pickAppearance,
+} from '../../shared/appearance.js';
+import {
+  APPEARANCE_PATH,
+  DESKTOP_PATH,
+  IMAGE_PATH,
   STATE_PATH,
   WALLPAPER_ENGINE_PATH,
-} from '../constants.js';
+} from '../../shared/endpoints.js';
+import { MAX_IMAGE_BYTES } from '../../shared/limits.js';
+import { ACCEPTED_TYPES } from '../constants.js';
 import { normalizeAppearance } from '../model/appearance.js';
 import { errorKey, isBusyPhase, parsePayload } from '../model/state.js';
 import { requestJson } from '../services/http.js';
@@ -173,7 +176,7 @@ async function saveImage(state, file) {
   if (state.disposed || isBusyPhase(state.snapshot.phase)) {
     return;
   }
-  if (!file || !ACCEPTED_TYPES.has(file.type)) {
+  if (!(file && ACCEPTED_TYPES.has(file.type))) {
     emit(state, { error: 'invalidType', notice: null });
     return;
   }
@@ -289,7 +292,7 @@ function shouldRefreshDesktop(state) {
 }
 
 function imageVersion(image) {
-  return image && image.version;
+  return image?.version ?? null;
 }
 
 function desktopStateChanged(state, next, appearance) {
@@ -360,7 +363,7 @@ function scheduleAppearanceFlush(state) {
   }
   state.appearanceTimer = setTimeout(() => {
     state.appearanceTimer = null;
-    void flushAppearance(state);
+    flushAppearance(state);
   }, 120);
 }
 
@@ -444,7 +447,7 @@ function adjustAppearance(state, field, value) {
   }
   state.appearanceTimer = setTimeout(() => {
     state.appearanceTimer = null;
-    void flushAppearance(state);
+    flushAppearance(state);
   }, 180);
   emit(state, { ...next, error: null, notice: null });
 }

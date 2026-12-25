@@ -5,7 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import * as host from '../src/index.js';
+import { apply } from '../src/index.js';
 
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
@@ -16,7 +16,7 @@ const STORAGE = ['storages', 'background-skin'];
 
 function registerHost(cleanups) {
   const routes = [];
-  host.apply({
+  apply({
     effect(callback) {
       const dispose = callback();
       if (typeof dispose === 'function') {
@@ -27,7 +27,7 @@ function registerHost(cleanups) {
     webServer: {
       register(definition) {
         routes.push(definition);
-        return () => {};
+        return () => null;
       },
     },
   });
@@ -62,17 +62,15 @@ async function dispatchRequest(routes, req, res) {
 
 async function createHarness() {
   const tmp = await mkdtemp(path.join(testDir, '.tmp-'));
-  const previous = {
-    DSH_HOME: process.env.DSH_HOME,
-    APPDATA: process.env.APPDATA,
-  };
+  const previousDshHome = process.env.DSH_HOME;
+  const previousAppData = process.env.APPDATA;
   process.env.DSH_HOME = path.join(tmp, 'home');
   process.env.APPDATA = path.join(tmp, 'appdata');
   const storage = path.join(process.env.DSH_HOME, ...STORAGE);
   const cleanups = [];
   const routes = registerHost(cleanups);
   const server = createServer((req, res) => {
-    void dispatchRequest(routes, req, res);
+    dispatchRequest(routes, req, res);
   });
   await new Promise((resolve) => {
     server.listen(0, '127.0.0.1', resolve);
@@ -89,7 +87,7 @@ async function createHarness() {
     }
     return { status: response.status, body, headers: response.headers };
   };
-  return { tmp, previous, storage, cleanups, server, json, base };
+  return { tmp, previousDshHome, previousAppData, storage, cleanups, server, json, base };
 }
 
 async function cleanupHarness(harness) {
@@ -103,15 +101,15 @@ async function cleanupHarness(harness) {
       /* best effort test teardown */
     }
   }
-  if (harness.previous.DSH_HOME === undefined) {
-    delete process.env.DSH_HOME;
+  if (harness.previousDshHome === undefined) {
+    Reflect.deleteProperty(process.env, 'DSH_HOME');
   } else {
-    process.env.DSH_HOME = harness.previous.DSH_HOME;
+    process.env.DSH_HOME = harness.previousDshHome;
   }
-  if (harness.previous.APPDATA === undefined) {
-    delete process.env.APPDATA;
+  if (harness.previousAppData === undefined) {
+    Reflect.deleteProperty(process.env, 'APPDATA');
   } else {
-    process.env.APPDATA = harness.previous.APPDATA;
+    process.env.APPDATA = harness.previousAppData;
   }
   await rm(harness.tmp, { recursive: true, force: true });
 }

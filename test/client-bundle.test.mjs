@@ -45,8 +45,8 @@ function createDocument(appendedStyles) {
           return '';
         },
       },
-      setAttribute() {},
-      removeAttribute() {},
+      setAttribute: () => null,
+      removeAttribute: () => null,
     },
     body: {
       style: {
@@ -66,14 +66,17 @@ function createDocument(appendedStyles) {
 }
 
 function createSandbox(registrations, document) {
-  const sandbox = {
-    window: {
-      __ModuleLoader__: {
-        load(definition) {
-          registrations.push(definition);
-        },
+  const windowObject = {};
+  Object.defineProperty(windowObject, '__ModuleLoader__', {
+    enumerable: true,
+    value: {
+      load(definition) {
+        registrations.push(definition);
       },
     },
+  });
+  const sandbox = {
+    window: windowObject,
     document,
     console,
     setTimeout,
@@ -132,12 +135,13 @@ async function loadBuiltPlugin() {
 }
 
 function createReact() {
-  return {
-    Fragment: Symbol.for('react.fragment'),
+  const react = {
     createElement(type, props, ...children) {
       return { type, props: props || {}, children };
     },
-    useEffect() {},
+    useEffect() {
+      return null;
+    },
     useRef(value) {
       return { current: value };
     },
@@ -145,6 +149,11 @@ function createReact() {
       return getSnapshot();
     },
   };
+  Object.defineProperty(react, 'Fragment', {
+    enumerable: true,
+    value: Symbol.for('react.fragment'),
+  });
+  return react;
 }
 
 function createApplyContext(effects, slots) {
@@ -156,12 +165,12 @@ function createApplyContext(effects, slots) {
       return dispose;
     },
     on() {
-      return () => {};
+      return () => null;
     },
     locale: {
       register(ns, messages) {
         values.locale = { ns, messages, en: new Map(Object.entries(messages.en)) };
-        return () => {};
+        return () => null;
       },
       bind() {
         return (key) => values.locale?.en.get(key) ?? key;
@@ -184,7 +193,7 @@ function createApplyContext(effects, slots) {
       },
       register(options, component) {
         slots.push({ options, component });
-        return () => {};
+        return () => null;
       },
     },
   };

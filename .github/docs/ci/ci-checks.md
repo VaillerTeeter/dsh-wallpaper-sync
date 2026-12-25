@@ -72,7 +72,7 @@
 
 ## EditorConfig Lint
 
-使用 `devDependencies` 中的 npm 包 `editorconfig-checker` 对仓库执行 [.editorconfig](../../../.editorconfig) 检查，工作流在 `.editorconfig` 不存在时跳过。
+使用官方 `editorconfig-checker/action-editorconfig-checker@v3.0.0` 安装检查器，再运行 `editorconfig-checker` 对仓库执行 [.editorconfig](../../../.editorconfig) 检查，工作流在 `.editorconfig` 不存在时跳过。Action 版本由 Dependabot 的 `github-actions` 生态更新，安装时使用默认的 `github.token` 访问 GitHub API，避免匿名限额。
 
 ## GitHub Actions Lint
 

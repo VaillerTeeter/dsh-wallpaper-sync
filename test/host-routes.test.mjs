@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import * as host from '../src/index.js';
+import {
+  API_PREFIX,
+  DEFAULT_ACRYLIC,
+  DEFAULT_FADE,
+  DEFAULT_OPACITY,
+  MAX_IMAGE_BYTES,
+  STATE_PATH,
+  apply,
+  inject,
+} from '../src/index.js';
 
 const EFFECT_LABELS = [
   'background-skin: close desktop wallpaper streams',
@@ -35,15 +44,15 @@ const EXPECTED_ROUTES = [
 ];
 
 test('Host entry re-exports the DSH contract and constants', () => {
-  assert.equal(host.inject.length, 1);
-  assert.equal(host.inject[0], 'webServer');
-  assert.equal(typeof host.apply, 'function');
-  assert.equal(host.API_PREFIX, '/api/background-skin');
-  assert.equal(host.STATE_PATH, '/api/background-skin/state');
-  assert.equal(host.MAX_IMAGE_BYTES, 20 * 1024 * 1024);
-  assert.equal(host.DEFAULT_OPACITY, 70);
-  assert.equal(host.DEFAULT_FADE, 40);
-  assert.equal(host.DEFAULT_ACRYLIC, true);
+  assert.equal(inject.length, 1);
+  assert.equal(inject[0], 'webServer');
+  assert.equal(typeof apply, 'function');
+  assert.equal(API_PREFIX, '/api/background-skin');
+  assert.equal(STATE_PATH, '/api/background-skin/state');
+  assert.equal(MAX_IMAGE_BYTES, 20 * 1024 * 1024);
+  assert.equal(DEFAULT_OPACITY, 70);
+  assert.equal(DEFAULT_FADE, 40);
+  assert.equal(DEFAULT_ACRYLIC, true);
 });
 
 test('Host apply registers every route with its handler and effect label', () => {
@@ -57,11 +66,11 @@ test('Host apply registers every route with its handler and effect label', () =>
     webServer: {
       register(definition) {
         registrations.push(definition);
-        return () => {};
+        return () => null;
       },
     },
   };
-  host.apply(ctx);
+  apply(ctx);
   assert.deepEqual(effects, EFFECT_LABELS);
   assert.deepEqual(
     registrations.map(({ kind, path, auth }) => ({ kind, path, auth })),

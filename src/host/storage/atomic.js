@@ -45,6 +45,6 @@ export async function writeAtomic(target, data) {
       throw error;
     }
   } finally {
-    await rm(temporary, { force: true }).catch(() => {});
+    await rm(temporary, { force: true }).catch(() => null);
   }
 }

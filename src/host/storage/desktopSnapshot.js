@@ -39,7 +39,10 @@ async function optionalRead(file) {
 }
 
 function isCandidateFile(info) {
-  return info !== null && info.isFile() && info.size > 0 && info.size <= MAX_DESKTOP_BYTES;
+  if (!info?.isFile()) {
+    return false;
+  }
+  return info.size > 0 && info.size <= MAX_DESKTOP_BYTES;
 }
 
 function hasValidImageLength(bytes) {
@@ -119,11 +122,11 @@ async function persistSnapshot(existing, data, mime) {
   try {
     await writeAtomic(desktopMetaPath(), JSON.stringify(meta));
   } catch (error) {
-    await rm(destination, { force: true }).catch(() => {});
+    await rm(destination, { force: true }).catch(() => null);
     throw error;
   }
   if (existing !== null && existing.version !== meta.version) {
-    await rm(desktopImagePath(existing), { force: true }).catch(() => {});
+    await rm(desktopImagePath(existing), { force: true }).catch(() => null);
   }
   return meta;
 }
@@ -165,7 +168,7 @@ export async function removeDesktopSnapshot() {
     existing = null;
   }
   if (existing !== null) {
-    await rm(desktopImagePath(existing), { force: true }).catch(() => {});
+    await rm(desktopImagePath(existing), { force: true }).catch(() => null);
   }
   await rm(desktopMetaPath(), { force: true });
   let names;
@@ -180,7 +183,7 @@ export async function removeDesktopSnapshot() {
   }
   for (const name of names) {
     if (name.startsWith('desktop-wallpaper-')) {
-      await rm(path.join(storageDirectory(), name), { force: true }).catch(() => {});
+      await rm(path.join(storageDirectory(), name), { force: true }).catch(() => null);
     }
   }
 }
