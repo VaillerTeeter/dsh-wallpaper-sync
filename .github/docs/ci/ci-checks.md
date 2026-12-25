@@ -101,8 +101,8 @@
 
 ### Dependency Vulnerability Scan（Trivy）
 
-- 通过官方安装脚本安装最新版 Trivy
-- 扫描命令：`trivy fs --ignore-unfixed --vuln-type library --severity CRITICAL,HIGH,MEDIUM --ignorefile .lintrc/security/.trivyignore --exit-code 1 .`
+- 使用 `aquasecurity/trivy-action@v0.36.0`，不再通过 `curl | sh` 安装
+- 等价扫描命令：`trivy fs --ignore-unfixed --vuln-type library --severity CRITICAL,HIGH,MEDIUM --ignorefile .lintrc/security/.trivyignore --exit-code 1 .`
 - 覆盖依赖库的中危、高危和严重漏洞；只忽略没有可用修复的条目
 - [.trivyignore](../../../.lintrc/security/.trivyignore) 当前没有任何生效的忽略项
 
