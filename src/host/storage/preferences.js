@@ -4,6 +4,9 @@ import { preferencePath, storageDirectory } from '../config.js';
 
 import { writeAtomic } from './atomic.js';
 
+const DESKTOP_MODE = 'desktop';
+const WALLPAPER_ENGINE_MODE = 'wallpaper-engine';
+
 export async function readPreferenceMode() {
   let source;
   try {
@@ -20,7 +23,7 @@ export async function readPreferenceMode() {
       preference !== null &&
       typeof preference === 'object' &&
       preference.schema === 1 &&
-      (preference.mode === 'desktop' || preference.mode === 'wallpaper-engine')
+      (preference.mode === DESKTOP_MODE || preference.mode === WALLPAPER_ENGINE_MODE)
     ) {
       return preference.mode;
     }
@@ -41,20 +44,20 @@ async function writePreferenceMode(mode) {
 
 async function setFollowDesktop(enabled) {
   if (enabled) {
-    await writePreferenceMode('desktop');
-  } else if ((await readPreferenceMode()) === 'desktop') {
+    await writePreferenceMode(DESKTOP_MODE);
+  } else if ((await readPreferenceMode()) === DESKTOP_MODE) {
     await writePreferenceMode(null);
   }
 }
 
 async function setFollowWallpaperEngine(enabled) {
   if (enabled) {
-    await writePreferenceMode('wallpaper-engine');
-  } else if ((await readPreferenceMode()) === 'wallpaper-engine') {
+    await writePreferenceMode(WALLPAPER_ENGINE_MODE);
+  } else if ((await readPreferenceMode()) === WALLPAPER_ENGINE_MODE) {
     await writePreferenceMode(null);
   }
 }
 
 export async function setFollowMode(mode, enabled) {
-  await (mode === 'desktop' ? setFollowDesktop(enabled) : setFollowWallpaperEngine(enabled));
+  await (mode === DESKTOP_MODE ? setFollowDesktop(enabled) : setFollowWallpaperEngine(enabled));
 }

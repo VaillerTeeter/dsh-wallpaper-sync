@@ -9,11 +9,33 @@ import { ensureDesktopSnapshot } from './storage/desktopSnapshot.js';
 import { readPreferenceMode } from './storage/preferences.js';
 import { readMeta } from './storage/records.js';
 
+const DESKTOP_MODE = 'desktop';
+const WALLPAPER_ENGINE_MODE = 'wallpaper-engine';
+
+function imageMime(extension) {
+  if (extension === '.png') {
+    return 'image/png';
+  }
+  if (extension === '.webp') {
+    return 'image/webp';
+  }
+  if (extension === '.gif') {
+    return 'image/gif';
+  }
+  if (extension === '.avif') {
+    return 'image/avif';
+  }
+  if (extension === '.bmp') {
+    return 'image/bmp';
+  }
+  return 'image/jpeg';
+}
+
 /** Assemble the single JSON document the browser uses as its source of truth. */
 export async function buildState() {
   const appearance = await readAppearance();
   const preferred = await readPreferenceMode();
-  if (preferred === 'wallpaper-engine') {
+  if (preferred === WALLPAPER_ENGINE_MODE) {
     const active = await getActiveWallpaper();
     const { engine } = active;
     const engineImageVersion =
@@ -21,23 +43,12 @@ export async function buildState() {
         ? null
         : `wpe-${createHash('sha256').update(String(engine.id)).digest('hex').slice(0, 20)}`;
     const meta = await ensureDesktopSnapshot();
-    let image = meta === null ? null : publicImage(meta, 'desktop');
+    let image = meta === null ? null : publicImage(meta, DESKTOP_MODE);
     if (engine !== null && engine.staticImageUrl !== null) {
       const extension = path.extname(engine.file || '').toLowerCase();
-      const mime =
-        extension === '.png'
-          ? 'image/png'
-          : extension === '.webp'
-            ? 'image/webp'
-            : extension === '.gif'
-              ? 'image/gif'
-              : extension === '.avif'
-                ? 'image/avif'
-                : extension === '.bmp'
-                  ? 'image/bmp'
-                  : 'image/jpeg';
+      const mime = imageMime(extension);
       image = {
-        kind: 'wallpaper-engine',
+        kind: WALLPAPER_ENGINE_MODE,
         version: engineImageVersion,
         url: engine.staticImageUrl,
         mime,
@@ -46,7 +57,7 @@ export async function buildState() {
       };
     } else if (image === null && engine !== null && engine.previewUrl !== null) {
       image = {
-        kind: 'wallpaper-engine',
+        kind: WALLPAPER_ENGINE_MODE,
         version: `${engineImageVersion}-preview`,
         url: engine.previewUrl,
         mime: 'image/jpeg',
@@ -55,17 +66,17 @@ export async function buildState() {
       };
     }
     return {
-      mode: 'wallpaper-engine',
+      mode: WALLPAPER_ENGINE_MODE,
       image,
       engine,
       ...appearance,
     };
   }
-  if (preferred === 'desktop') {
+  if (preferred === DESKTOP_MODE) {
     const meta = await ensureDesktopSnapshot();
     return {
-      mode: 'desktop',
-      image: meta === null ? null : publicImage(meta, 'desktop'),
+      mode: DESKTOP_MODE,
+      image: meta === null ? null : publicImage(meta, DESKTOP_MODE),
       engine: null,
       ...appearance,
     };

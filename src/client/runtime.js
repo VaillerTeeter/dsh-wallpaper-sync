@@ -10,8 +10,9 @@ export function configureReact(value) {
   if (!value || typeof value.createElement !== 'function') {
     throw new Error('Background image client requires React');
   }
+  const { createElement: factory } = value;
   react = value;
-  createElement = value.createElement;
+  createElement = factory;
 }
 
 export function getReact() {

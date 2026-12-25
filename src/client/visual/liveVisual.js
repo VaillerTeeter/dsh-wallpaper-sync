@@ -3,6 +3,19 @@ import {
   WALLPAPER_ENGINE_RENDERER_REVISION,
 } from '../constants.js';
 
+function rendererReady() {
+  return (
+    window.WebWallGL &&
+    typeof window.WebWallGL.mount === 'function' &&
+    window.__dshBgskinQuietRenderer === WALLPAPER_ENGINE_RENDERER_REVISION
+  );
+}
+
+function refreshLiveVisual() {
+  // The live renderer owns its own animation loop; theme/scope changes
+  // are CSS-only and need no remount.
+}
+
 /**
  * Own the single live WPE layer; boot replacements invisibly and swap on first frame.
  * @param onStatus
@@ -36,11 +49,7 @@ export function createLiveVisual(onStatus = () => {}) {
   }
 
   function loadRenderer() {
-    const ready = () =>
-      window.WebWallGL &&
-      typeof window.WebWallGL.mount === 'function' &&
-      window.__dshBgskinQuietRenderer === WALLPAPER_ENGINE_RENDERER_REVISION;
-    if (ready()) {
+    if (rendererReady()) {
       return Promise.resolve(window.WebWallGL);
     }
     if (rendererPromise !== null) {
@@ -55,7 +64,7 @@ export function createLiveVisual(onStatus = () => {}) {
       }
       const script = document.createElement('script');
       const finish = () => {
-        if (ready()) {
+        if (rendererReady()) {
           resolve(window.WebWallGL);
         } else {
           reject(new Error('Patched WebWallGL did not initialize'));
@@ -252,15 +261,10 @@ export function createLiveVisual(onStatus = () => {}) {
     void mountEngine(engine, candidate);
   }
 
-  function refresh() {
-    // The live renderer owns its own animation loop; theme/scope changes
-    // are CSS-only and need no remount.
-  }
-
   function dispose() {
     disposed = true;
     stopAll();
   }
 
-  return { show, refresh, dispose };
+  return { show, refresh: refreshLiveVisual, dispose };
 }

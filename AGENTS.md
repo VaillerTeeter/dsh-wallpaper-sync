@@ -152,8 +152,8 @@ dsh-wallpaper-sync/
 │  │  │  ├─ settings.js  # Settings-page control styles.
 │  │  │  └─ surfaces.js  # Styles for wallpaper, acrylic, live layers, message cards, and data tables.
 │  │  ├─ ui/
-│  │  │  ├─ BackgroundIcon.js  # Settings navigation icon component.
-│  │  │  └─ BackgroundSection.js  # Full interactive settings-page component.
+│  │  │  ├─ wallpaperIcon.js  # Settings navigation icon component.
+│  │  │  └─ wallpaperSection.js  # Full interactive settings-page component.
 │  │  └─ visual/
 │  │     ├─ installStyles.js  # Mounts and removes the plugin stylesheet.
 │  │     ├─ liveVisual.js  # Single active WPE layer: hidden preload, atomic first-frame switch, and failure fallback.

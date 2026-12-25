@@ -6,6 +6,7 @@ import { WALLPAPER_ENGINE_ASSETS_PATH } from '../shared/endpoints.js';
 
 import { isDirectory, isFile, normalizeDeclaredFile, readJson, safeRelative } from './paths.js';
 
+const PROJECT_MANIFEST = 'project.json';
 const IMAGE_EXT = /\.(jpe?g|png|webp|gif|bmp|avif)$/i;
 const VIDEO_EXT = /\.(mp4|webm|mkv|mov|avi|m4v)$/i;
 const WEB_EXT = /\.(x?html?|js)$/i;
@@ -36,6 +37,31 @@ function inferKind(file) {
   return null;
 }
 
+async function collectPresetImages(current, relative, depth, names) {
+  if (depth > 3 || names.length >= 2000) {
+    return;
+  }
+  let entries;
+  try {
+    entries = await readdir(current, { withFileTypes: true });
+  } catch {
+    return;
+  }
+  for (const entry of entries.sort((a, b) =>
+    a.name.localeCompare(b.name, undefined, { numeric: true }),
+  )) {
+    if (names.length >= 2000 || entry.name.startsWith('.') || entry.isSymbolicLink()) {
+      continue;
+    }
+    const rel = relative ? `${relative}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) {
+      await collectPresetImages(path.join(current, entry.name), rel, depth + 1, names);
+    } else if (IMAGE_EXT.test(entry.name)) {
+      names.push(rel);
+    }
+  }
+}
+
 async function firstPresetImage(dir, preset) {
   if (!preset || typeof preset !== 'object') {
     return null;
@@ -52,31 +78,7 @@ async function firstPresetImage(dir, preset) {
     const safeDir = safeRelative(dir, custom);
     if (safeDir && (await isDirectory(safeDir.absolute))) {
       const names = [];
-      async function walk(current, relative, depth) {
-        if (depth > 3 || names.length >= 2000) {
-          return;
-        }
-        let entries;
-        try {
-          entries = await readdir(current, { withFileTypes: true });
-        } catch {
-          return;
-        }
-        for (const entry of entries.sort((a, b) =>
-          a.name.localeCompare(b.name, undefined, { numeric: true }),
-        )) {
-          if (names.length >= 2000 || entry.name.startsWith('.') || entry.isSymbolicLink()) {
-            continue;
-          }
-          const rel = relative ? `${relative}/${entry.name}` : entry.name;
-          if (entry.isDirectory()) {
-            await walk(path.join(current, entry.name), rel, depth + 1);
-          } else if (IMAGE_EXT.test(entry.name)) {
-            names.push(rel);
-          }
-        }
-      }
-      await walk(safeDir.absolute, '', 0);
+      await collectPresetImages(safeDir.absolute, '', 0, names);
       if (names.length > 0) {
         const rel = (safeDir.relative === '.' ? '' : `${safeDir.relative}/`) + names[0];
         return rel.replace(/^\.\/+/, '');
@@ -98,7 +100,8 @@ async function resolveMainFile(dir, type, declared) {
       }
     }
     try {
-      const pkgs = (await readdir(dir)).filter((name) => name.toLowerCase().endsWith('.pkg'));
+      const entries = await readdir(dir);
+      const pkgs = entries.filter((name) => name.toLowerCase().endsWith('.pkg'));
       if (pkgs.length === 1) {
         return pkgs[0];
       }
@@ -112,7 +115,7 @@ async function resolveMainFile(dir, type, declared) {
 }
 
 export async function inspectProject(dir, source, env) {
-  const manifest = await readJson(path.join(dir, 'project.json'));
+  const manifest = await readJson(path.join(dir, PROJECT_MANIFEST));
   if (!manifest || typeof manifest !== 'object') {
     return null;
   }
@@ -127,11 +130,10 @@ export async function inspectProject(dir, source, env) {
     declaredType === 'scene' ||
     declaredType === 'video' ||
     declaredType === 'web' ||
-    declaredType === 'image'
+    declaredType === 'image' ||
+    declaredType === 'application' ||
+    declaredType === 'preset'
   ) {
-    type = declaredType;
-    renderType = declaredType;
-  } else if (declaredType === 'application' || declaredType === 'preset') {
     type = declaredType;
     renderType = declaredType;
   } else if (declared) {
@@ -208,7 +210,11 @@ export async function inspectProject(dir, source, env) {
 export function publicEngine(project) {
   const encodedId = encodeURIComponent(project.id);
   const base = `${WALLPAPER_ENGINE_ASSETS_PATH}${encodedId}/`;
-  const encodePath = (value) => value.split('/').map(encodeURIComponent).join('/');
+  const encodePath = (value) =>
+    value
+      .split('/')
+      .map((segment) => encodeURIComponent(segment))
+      .join('/');
   const liveTypes = new Set(['scene', 'video', 'web']);
   return {
     id: project.id,
@@ -232,7 +238,7 @@ export async function resolveProjectById(id, discovery) {
   if (/^\d+$/.test(id)) {
     for (const root of discovery.workshopRoots) {
       const dir = path.join(root, id);
-      if (await isFile(path.join(dir, 'project.json'))) {
+      if (await isFile(path.join(dir, PROJECT_MANIFEST))) {
         return dir;
       }
     }
@@ -251,7 +257,7 @@ export async function resolveProjectById(id, discovery) {
       const projectsRoot = path.resolve(discovery.installDir, 'projects');
       if (
         dir.startsWith(projectsRoot + path.sep) &&
-        (await isFile(path.join(dir, 'project.json')))
+        (await isFile(path.join(dir, PROJECT_MANIFEST)))
       ) {
         return dir;
       }
@@ -260,7 +266,7 @@ export async function resolveProjectById(id, discovery) {
   }
   if (id.startsWith('external:')) {
     const dir = externalProjects.get(id);
-    return dir && (await isFile(path.join(dir, 'project.json'))) ? dir : null;
+    return dir && (await isFile(path.join(dir, PROJECT_MANIFEST))) ? dir : null;
   }
   return null;
 }

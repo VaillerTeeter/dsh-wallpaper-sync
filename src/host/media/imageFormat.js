@@ -11,18 +11,18 @@ export const MIME_EXTENSIONS = {
 export function detectMime(buffer) {
   if (
     buffer.length >= 8 &&
-    buffer[0] === 0x89 &&
-    buffer[1] === 0x50 &&
-    buffer[2] === 0x4e &&
-    buffer[3] === 0x47 &&
-    buffer[4] === 0x0d &&
-    buffer[5] === 0x0a &&
-    buffer[6] === 0x1a &&
-    buffer[7] === 0x0a
+    buffer[0] === 137 &&
+    buffer[1] === 80 &&
+    buffer[2] === 78 &&
+    buffer[3] === 71 &&
+    buffer[4] === 13 &&
+    buffer[5] === 10 &&
+    buffer[6] === 26 &&
+    buffer[7] === 10
   ) {
     return 'image/png';
   }
-  if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+  if (buffer.length >= 3 && buffer[0] === 255 && buffer[1] === 216 && buffer[2] === 255) {
     return 'image/jpeg';
   }
   if (
@@ -100,9 +100,13 @@ export function displayName(input, mime) {
     return fallback;
   }
   const base = input.split(/[/\\]/).pop() || '';
-  const clean = base
-    .replaceAll(/[\u0000-\u001F\u007F]/g, '')
-    .trim()
-    .slice(0, 160);
+  let undecorated = '';
+  for (const character of base) {
+    const code = character.codePointAt(0);
+    if (code >= 32 && code !== 127) {
+      undecorated += character;
+    }
+  }
+  const clean = undecorated.trim().slice(0, 160);
   return clean || fallback;
 }

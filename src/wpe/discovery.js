@@ -91,8 +91,8 @@ async function discoverUncached(env) {
   }
   const libraries = [];
   for (const probe of uniquePaths(steamProbes)) {
-    libraries.push(probe);
     libraries.push(
+      probe,
       ...(await pathsFromLibraryFolders(path.join(probe, 'steamapps', 'libraryfolders.vdf'))),
     );
   }

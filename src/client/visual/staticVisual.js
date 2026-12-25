@@ -57,9 +57,9 @@ export function createVisual(ctx) {
     try {
       if (currentUrl === null) {
         if (layerDispose !== null) {
-          const dispose = layerDispose;
+          const teardown = layerDispose;
           layerDispose = null;
-          dispose();
+          teardown();
         }
         if (typeof document !== 'undefined') {
           delete document.documentElement.dataset.dshBgskinActive;

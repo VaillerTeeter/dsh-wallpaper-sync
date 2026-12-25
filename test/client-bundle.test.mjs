@@ -83,30 +83,32 @@ test('built client registers one lazy DSH factory and mounts both settings slots
     setInterval,
     clearInterval,
     AbortController,
-    fetch: async () => ({
-      ok: true,
-      status: 200,
-      json: async () => ({
-        mode: 'custom',
-        image: {
-          kind: 'custom',
-          version: 'abcdefgh',
-          mime: 'image/png',
-          name: 'test.png',
-          bytes: 10,
-        },
-        engine: null,
-        opacity: 70,
-        fade: 40,
-        acrylic: true,
+    fetch: () =>
+      Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () =>
+          Promise.resolve({
+            mode: 'custom',
+            image: {
+              kind: 'custom',
+              version: 'abcdefgh',
+              mime: 'image/png',
+              name: 'test.png',
+              bytes: 10,
+            },
+            engine: null,
+            opacity: 70,
+            fade: 40,
+            acrylic: true,
+          }),
       }),
-    }),
   };
   sandbox.globalThis = sandbox;
 
   runInNewContext(source, sandbox, { filename: 'lib/client.js' });
   assert.equal(registrations.length, 1);
-  const definition = registrations[0];
+  const [definition] = registrations;
   assert.equal(definition.id, 'dsh-wallpaper-sync');
   assert.equal(typeof definition.factory, 'function');
 
@@ -156,8 +158,8 @@ test('built client registers one lazy DSH factory and mounts both settings slots
       },
     },
     theme: {
-      overrideTokens(source, tokens) {
-        tokenOverride = { source, tokens };
+      overrideTokens(sourceId, tokens) {
+        tokenOverride = { source: sourceId, tokens };
         return () => {
           tokenOverride = null;
         };
@@ -217,7 +219,9 @@ test('built client registers one lazy DSH factory and mounts both settings slots
 
     // Allow the fire-and-forget initial load to paint the still-image visual,
     // then render the populated section with the same store DSH injects.
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
     const { store } = slots[0].options.inject();
     const section = slots[0].component({ store, t: (key) => key });
     assert.equal(section.type, 'div');

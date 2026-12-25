@@ -14,7 +14,7 @@ const PNG = Buffer.from(
 const testDir = path.dirname(fileURLToPath(import.meta.url));
 const STORAGE = ['storages', 'background-skin'];
 
-test('Host routes preserve custom image, appearance, desktop snapshot, and reset behavior', async (t) => {
+test('Host routes preserve custom image, appearance, desktop snapshot, and reset behavior', async () => {
   const tmp = await mkdtemp(path.join(testDir, '.tmp-'));
   const previous = {
     DSH_HOME: process.env.DSH_HOME,
@@ -71,7 +71,9 @@ test('Host routes preserve custom image, appearance, desktop snapshot, and reset
         }
       }
     });
-    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    await new Promise((resolve) => {
+      server.listen(0, '127.0.0.1', resolve);
+    });
     const base = `http://127.0.0.1:${server.address().port}`;
 
     const json = async (pathname, init) => {
@@ -127,7 +129,8 @@ test('Host routes preserve custom image, appearance, desktop snapshot, and reset
     assert.equal(served.status, 200);
     assert.equal(served.headers.get('content-type'), 'image/png');
     assert.deepEqual(Buffer.from(await served.arrayBuffer()), PNG);
-    assert.equal((await json('/api/background-skin/image?v=stale')).status, 404);
+    const staleImage = await json('/api/background-skin/image?v=stale');
+    assert.equal(staleImage.status, 404);
 
     const apng = Buffer.concat([
       PNG.subarray(0, 8),
@@ -223,7 +226,9 @@ test('Host routes preserve custom image, appearance, desktop snapshot, and reset
     });
   } finally {
     if (server) {
-      await new Promise((resolve) => server.close(resolve));
+      await new Promise((resolve) => {
+        server.close(resolve);
+      });
     }
     for (const cleanup of cleanups.reverse()) {
       try {

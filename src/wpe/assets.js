@@ -6,13 +6,15 @@ import { discoverWallpaperEngine } from './discovery.js';
 import { resolveProjectById } from './projects.js';
 import { fail } from './respond.js';
 
+const JAVASCRIPT_MIME = 'text/javascript; charset=utf-8';
+
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.htm': 'text/html; charset=utf-8',
   '.xhtml': 'application/xhtml+xml; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.mjs': 'text/javascript; charset=utf-8',
-  '.cjs': 'text/javascript; charset=utf-8',
+  '.js': JAVASCRIPT_MIME,
+  '.mjs': JAVASCRIPT_MIME,
+  '.cjs': JAVASCRIPT_MIME,
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.xml': 'application/xml; charset=utf-8',
@@ -45,6 +47,29 @@ const MIME = {
   '.gltf': 'model/gltf+json',
   '.pkg': 'application/octet-stream',
 };
+
+function parseByteRange(value, size) {
+  const match = /^bytes=(\d*)-(\d*)$/.exec(String(value).trim());
+  if (!match || (match[1] === '' && match[2] === '')) {
+    return null;
+  }
+  if (match[1] === '') {
+    const suffix = Number(match[2]);
+    if (!Number.isSafeInteger(suffix) || suffix <= 0) {
+      return null;
+    }
+    return { start: Math.max(0, size - suffix), end: size - 1 };
+  }
+  const start = Number(match[1]);
+  let end = match[2] === '' ? size - 1 : Number(match[2]);
+  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start > end || start >= size) {
+    return null;
+  }
+  if (end >= size) {
+    end = size - 1;
+  }
+  return { start, end };
+}
 
 /**
  * Serve one file from a discovered WPE project. Paths are resolved through
@@ -125,27 +150,8 @@ export async function serveWallpaperEngineAsset(req, res, encodedRest, env = pro
     let status = 200;
     const { range } = req.headers;
     if (range && info.size > 0) {
-      const match = /^bytes=(\d*)-(\d*)$/.exec(String(range).trim());
-      let valid = Boolean(match) && !(match[1] === '' && match[2] === '');
-      if (valid) {
-        if (match[1] === '') {
-          const suffix = Number(match[2]);
-          valid = Number.isSafeInteger(suffix) && suffix > 0;
-          start = Math.max(0, info.size - suffix);
-        } else {
-          start = Number(match[1]);
-          end = match[2] === '' ? info.size - 1 : Number(match[2]);
-          valid =
-            Number.isSafeInteger(start) &&
-            Number.isSafeInteger(end) &&
-            start <= end &&
-            start < info.size;
-          if (end >= info.size) {
-            end = info.size - 1;
-          }
-        }
-      }
-      if (!valid) {
+      const parsedRange = parseByteRange(range, info.size);
+      if (parsedRange === null) {
         res.writeHead(416, {
           'content-range': `bytes */${info.size}`,
           'cache-control': 'no-store',
@@ -153,6 +159,7 @@ export async function serveWallpaperEngineAsset(req, res, encodedRest, env = pro
         res.end();
         return;
       }
+      ({ start, end } = parsedRange);
       status = 206;
       headers['content-range'] = `bytes ${start}-${end}/${info.size}`;
     }

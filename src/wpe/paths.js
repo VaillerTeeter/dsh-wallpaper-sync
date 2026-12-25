@@ -3,7 +3,8 @@ import path from 'node:path';
 
 export async function isFile(file) {
   try {
-    return (await stat(file)).isFile();
+    const info = await stat(file);
+    return info.isFile();
   } catch {
     return false;
   }
@@ -11,7 +12,8 @@ export async function isFile(file) {
 
 export async function isDirectory(file) {
   try {
-    return (await stat(file)).isDirectory();
+    const info = await stat(file);
+    return info.isDirectory();
   } catch {
     return false;
   }

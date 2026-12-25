@@ -3,6 +3,89 @@ import { ENGINE_TYPE_KEYS } from '../i18n/index.js';
 import { isBusyPhase } from '../model/state.js';
 import { getReact, h } from '../runtime.js';
 
+import { BackgroundIcon } from './wallpaperIcon.js';
+
+const FOLLOW_ROW_CLASS = 'dsh-bgskin-followRow';
+const FOLLOW_TEXT_CLASS = 'dsh-bgskin-followText';
+const FOLLOW_TITLE_CLASS = 'dsh-bgskin-followTitle';
+const FOLLOW_HINT_CLASS = 'dsh-bgskin-followHint';
+const SWITCH_CLASS = 'dsh-bgskin-switch';
+const SWITCH_THUMB_CLASS = 'dsh-bgskin-switchThumb';
+
+function primaryActionLabel(t, phase, switching, image) {
+  if (phase === 'saving') {
+    return t('saving');
+  }
+  if (switching) {
+    return t('switching');
+  }
+  if (image) {
+    return t('replace');
+  }
+  return t('choose');
+}
+
+function emptyTitleFor(t, followDesktop, followWallpaperEngine) {
+  if (followDesktop) {
+    return t('desktopUnavailableTitle');
+  }
+  if (followWallpaperEngine) {
+    return t('wpeUnavailableTitle');
+  }
+  return t('emptyTitle');
+}
+
+function emptyHintFor(t, followDesktop, followWallpaperEngine) {
+  if (followDesktop) {
+    return t('desktopUnavailableHint');
+  }
+  if (followWallpaperEngine) {
+    return t('wpeUnavailableHint');
+  }
+  return t('hint');
+}
+
+function sourceNameFor(t, { followDesktop, followWallpaperEngine, engine, engineLabel, image }) {
+  if (followDesktop) {
+    return t('desktopName');
+  }
+  if (followWallpaperEngine) {
+    if (engine && engineLabel) {
+      return `${engineLabel} · ${engine.title}`;
+    }
+    return t('wpeName');
+  }
+  if (image) {
+    return image.name || t('current');
+  }
+  return t('current');
+}
+
+function sourceHintFor(t, followDesktop, followWallpaperEngine, engine, engineStatus) {
+  if (followDesktop) {
+    return t('desktopSyncHint');
+  }
+  if (!followWallpaperEngine) {
+    return t('hint');
+  }
+  if (!engine) {
+    return t('wpeSyncHint');
+  }
+  if (engine.live) {
+    if (engineStatus.state === 'error') {
+      return `${t('wpeRenderFailed')}${engineStatus.message}`;
+    }
+    if (engineStatus.state === 'loading') {
+      return t('wpeLoadingHint');
+    }
+    return t('wpeLiveHint');
+  }
+  if (engine.renderType === 'image' || engine.type === 'preset' || engine.type === 'image') {
+    return t('wpePictureHint');
+  }
+  return t('wpeFallbackHint');
+}
+
 export function BackgroundSection({ store, t }) {
   const React = getReact();
   const { useEffect, useRef, useSyncExternalStore } = React;
@@ -91,51 +174,20 @@ export function BackgroundSection({ store, t }) {
       ),
     );
   } else {
-    const primaryLabel =
-      state.phase === 'saving'
-        ? t('saving')
-        : switching
-          ? t('switching')
-          : image
-            ? t('replace')
-            : t('choose');
+    const primaryLabel = primaryActionLabel(t, state.phase, switching, image);
     const resetLabel = state.phase === 'clearing' ? t('clearing') : t('reset');
-    const emptyTitle = followDesktop
-      ? t('desktopUnavailableTitle')
-      : followWallpaperEngine
-        ? t('wpeUnavailableTitle')
-        : t('emptyTitle');
-    const emptyHint = followDesktop
-      ? t('desktopUnavailableHint')
-      : followWallpaperEngine
-        ? t('wpeUnavailableHint')
-        : t('hint');
+    const emptyTitle = emptyTitleFor(t, followDesktop, followWallpaperEngine);
+    const emptyHint = emptyHintFor(t, followDesktop, followWallpaperEngine);
     const engineTypeKey = engine ? ENGINE_TYPE_KEYS[engine.type] : null;
     const engineLabel = engineTypeKey ? t(engineTypeKey) : null;
-    const sourceName = followDesktop
-      ? t('desktopName')
-      : followWallpaperEngine
-        ? engine && engineLabel
-          ? `${engineLabel} · ${engine.title}`
-          : t('wpeName')
-        : image
-          ? image.name || t('current')
-          : t('current');
-    const sourceHint = followDesktop
-      ? t('desktopSyncHint')
-      : followWallpaperEngine
-        ? engine
-          ? engine.live
-            ? engineStatus.state === 'error'
-              ? `${t('wpeRenderFailed')}${engineStatus.message}`
-              : engineStatus.state === 'loading'
-                ? t('wpeLoadingHint')
-                : t('wpeLiveHint')
-            : engine.renderType === 'image' || engine.type === 'preset' || engine.type === 'image'
-              ? t('wpePictureHint')
-              : t('wpeFallbackHint')
-          : t('wpeSyncHint')
-        : t('hint');
+    const sourceName = sourceNameFor(t, {
+      followDesktop,
+      followWallpaperEngine,
+      engine,
+      engineLabel,
+      image,
+    });
+    const sourceHint = sourceHintFor(t, followDesktop, followWallpaperEngine, engine, engineStatus);
     const info = image
       ? h(
           'div',
@@ -156,12 +208,12 @@ export function BackgroundSection({ store, t }) {
       null,
       h(
         'div',
-        { className: 'dsh-bgskin-followRow' },
+        { className: FOLLOW_ROW_CLASS },
         h(
           'div',
-          { className: 'dsh-bgskin-followText' },
-          h('span', { className: 'dsh-bgskin-followTitle' }, t('followDesktop')),
-          h('span', { className: 'dsh-bgskin-followHint' }, t('followHint')),
+          { className: FOLLOW_TEXT_CLASS },
+          h('span', { className: FOLLOW_TITLE_CLASS }, t('followDesktop')),
+          h('span', { className: FOLLOW_HINT_CLASS }, t('followHint')),
         ),
         h(
           'button',
@@ -170,21 +222,21 @@ export function BackgroundSection({ store, t }) {
             role: 'switch',
             'aria-checked': followDesktop,
             'aria-label': t('followDesktop'),
-            className: 'dsh-bgskin-switch',
+            className: SWITCH_CLASS,
             disabled: busy,
             onClick: toggleFollow,
           },
-          h('span', { className: 'dsh-bgskin-switchThumb' }),
+          h('span', { className: SWITCH_THUMB_CLASS }),
         ),
       ),
       h(
         'div',
-        { className: 'dsh-bgskin-followRow' },
+        { className: FOLLOW_ROW_CLASS },
         h(
           'div',
-          { className: 'dsh-bgskin-followText' },
-          h('span', { className: 'dsh-bgskin-followTitle' }, t('followWallpaperEngine')),
-          h('span', { className: 'dsh-bgskin-followHint' }, t('wpeHint')),
+          { className: FOLLOW_TEXT_CLASS },
+          h('span', { className: FOLLOW_TITLE_CLASS }, t('followWallpaperEngine')),
+          h('span', { className: FOLLOW_HINT_CLASS }, t('wpeHint')),
         ),
         h(
           'button',
@@ -193,11 +245,11 @@ export function BackgroundSection({ store, t }) {
             role: 'switch',
             'aria-checked': followWallpaperEngine,
             'aria-label': t('followWallpaperEngine'),
-            className: 'dsh-bgskin-switch',
+            className: SWITCH_CLASS,
             disabled: busy,
             onClick: toggleFollowWallpaperEngine,
           },
-          h('span', { className: 'dsh-bgskin-switchThumb' }),
+          h('span', { className: SWITCH_THUMB_CLASS }),
         ),
       ),
       image
@@ -206,14 +258,14 @@ export function BackgroundSection({ store, t }) {
             null,
             h(
               'div',
-              { className: 'dsh-bgskin-followRow' },
+              { className: FOLLOW_ROW_CLASS },
               h(
                 'div',
-                { className: 'dsh-bgskin-followText' },
-                h('span', { className: 'dsh-bgskin-followTitle' }, t('acrylicTitle')),
+                { className: FOLLOW_TEXT_CLASS },
+                h('span', { className: FOLLOW_TITLE_CLASS }, t('acrylicTitle')),
                 h(
                   'span',
-                  { className: 'dsh-bgskin-followHint' },
+                  { className: FOLLOW_HINT_CLASS },
                   liveWallpaper ? t('acrylicLiveHint') : t('acrylicHint'),
                 ),
               ),
@@ -224,11 +276,11 @@ export function BackgroundSection({ store, t }) {
                   role: 'switch',
                   'aria-checked': state.acrylic,
                   'aria-label': t('acrylicTitle'),
-                  className: 'dsh-bgskin-switch',
+                  className: SWITCH_CLASS,
                   disabled: busy || liveWallpaper,
                   onClick: toggleAcrylic,
                 },
-                h('span', { className: 'dsh-bgskin-switchThumb' }),
+                h('span', { className: SWITCH_THUMB_CLASS }),
               ),
             ),
             h(

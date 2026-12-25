@@ -47,15 +47,14 @@ export function apply(ctx) {
   const enqueue = createQueue();
   const eventStreams = new Set();
 
-  ctx.effect(
-    () => () => {
-      for (const close of eventStreams) {
-        close();
-      }
-      eventStreams.clear();
-    },
-    'background-skin: close desktop wallpaper streams',
-  );
+  function closeEventStreams() {
+    for (const close of eventStreams) {
+      close();
+    }
+    eventStreams.clear();
+  }
+
+  ctx.effect(() => closeEventStreams, 'background-skin: close desktop wallpaper streams');
 
   const routes = [
     {

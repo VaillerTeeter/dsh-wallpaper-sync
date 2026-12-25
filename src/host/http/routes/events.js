@@ -16,7 +16,7 @@ const SSE_FALLBACK_MS = 2000;
  * @param root0.eventStreams
  */
 export function createEventsHandler({ eventStreams }) {
-  return async (req, res, peer) => {
+  return (req, res, peer) => {
     if (!isOwner(peer)) {
       sendJson(res, 403, { code: 'forbidden' });
       return;

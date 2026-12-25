@@ -33,7 +33,7 @@ export async function readAppearance() {
   }
   let opacity = DEFAULT_OPACITY;
   if (isValidOpacity(parsed.opacity)) {
-    opacity = parsed.opacity;
+    ({ opacity } = parsed);
   } else if (
     Number.isInteger(parsed.transparency) &&
     parsed.transparency >= 10 &&

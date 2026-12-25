@@ -1,11 +1,17 @@
 import { DESKTOP_POLL_MS, EVENTS_PATH, NS } from './constants.js';
 import { EN, ZH } from './i18n/index.js';
 import { createStore } from './state/store.js';
-import { BackgroundIcon } from './ui/BackgroundIcon.js';
-import { BackgroundSection } from './ui/BackgroundSection.js';
+import { BackgroundIcon } from './ui/wallpaperIcon.js';
+import { BackgroundSection } from './ui/wallpaperSection.js';
 import { installStyles } from './visual/installStyles.js';
 import { createLiveVisual } from './visual/liveVisual.js';
 import { createVisual } from './visual/staticVisual.js';
+
+const WALLPAPER_ENGINE_MODE = 'wallpaper-engine';
+
+function eventSourceConstructor(globalWindow) {
+  return globalWindow.EventSource;
+}
 
 /** Client plugin API returned from the DSH loader factory. */
 export const inject = ['slots', 'locale', 'theme'];
@@ -28,7 +34,7 @@ export function apply(ctx) {
         return;
       }
       const live =
-        current.mode === 'wallpaper-engine' &&
+        current.mode === WALLPAPER_ENGINE_MODE &&
         current.engine !== null &&
         current.engine.live === true;
       const fallback =
@@ -41,7 +47,7 @@ export function apply(ctx) {
             : null),
         current,
       );
-      liveVisual.show(current.mode === 'wallpaper-engine' ? current.engine : null);
+      liveVisual.show(current.mode === WALLPAPER_ENGINE_MODE ? current.engine : null);
     });
     const offTheme = ctx.on('theme/change', () => {
       visual.refresh();
@@ -59,6 +65,7 @@ export function apply(ctx) {
   ctx.effect(() => {
     let source = null;
     let closed = false;
+    const EventSourceClass = eventSourceConstructor(window);
     const closeSource = () => {
       if (source !== null) {
         source.close();
@@ -71,10 +78,10 @@ export function apply(ctx) {
       }
       const current = store.getSnapshot();
       const shouldListen =
-        current.loaded && (current.mode === 'desktop' || current.mode === 'wallpaper-engine');
-      if (shouldListen && source === null && typeof EventSource !== 'undefined') {
+        current.loaded && (current.mode === 'desktop' || current.mode === WALLPAPER_ENGINE_MODE);
+      if (shouldListen && source === null && EventSourceClass !== undefined) {
         try {
-          source = new EventSource(EVENTS_PATH);
+          source = new EventSourceClass(EVENTS_PATH);
           source.addEventListener('update', () => {
             void store.refreshDesktop();
           });

@@ -17,6 +17,10 @@ import { normalizeAppearance } from '../model/appearance.js';
 import { errorKey, isBusyPhase, parsePayload } from '../model/state.js';
 import { requestJson } from '../services/http.js';
 
+const BAD_RESPONSE = 'bad-response';
+const DESKTOP_MODE = 'desktop';
+const WALLPAPER_ENGINE_MODE = 'wallpaper-engine';
+
 /** Client-side source of truth for the wallpaper mode, appearance, and transient UI state. */
 export function createStore() {
   let snapshot = {
@@ -138,7 +142,7 @@ export function createStore() {
       const next = parsePayload(payload);
       if (next.mode !== 'custom' || next.image === null) {
         const error = new Error('Saved image response was malformed');
-        error.code = 'bad-response';
+        error.code = BAD_RESPONSE;
         throw error;
       }
       if (disposed || activeController !== controller) {
@@ -186,7 +190,7 @@ export function createStore() {
       const next = parsePayload(payload);
       if (next.image !== null) {
         const error = new Error('Reset response still contained an image');
-        error.code = 'bad-response';
+        error.code = BAD_RESPONSE;
         throw error;
       }
       if (disposed || activeController !== controller) {
@@ -226,9 +230,9 @@ export function createStore() {
     try {
       const payload = await requestJson(DESKTOP_PATH, { method: 'PUT', signal: controller.signal });
       const next = parsePayload(payload);
-      if (next.mode !== 'desktop') {
+      if (next.mode !== DESKTOP_MODE) {
         const error = new Error('Desktop follow response was malformed');
-        error.code = 'bad-response';
+        error.code = BAD_RESPONSE;
         throw error;
       }
       if (disposed || activeController !== controller) {
@@ -260,7 +264,7 @@ export function createStore() {
       disposed ||
       isBusyPhase(snapshot.phase) ||
       !snapshot.loaded ||
-      snapshot.mode !== 'desktop'
+      snapshot.mode !== DESKTOP_MODE
     ) {
       return;
     }
@@ -276,9 +280,9 @@ export function createStore() {
         signal: controller.signal,
       });
       const next = parsePayload(payload);
-      if (next.mode === 'desktop') {
+      if (next.mode === DESKTOP_MODE) {
         const error = new Error('Desktop stop response was malformed');
-        error.code = 'bad-response';
+        error.code = BAD_RESPONSE;
         throw error;
       }
       if (disposed || activeController !== controller) {
@@ -321,9 +325,9 @@ export function createStore() {
         signal: controller.signal,
       });
       const next = parsePayload(payload);
-      if (next.mode !== 'wallpaper-engine') {
+      if (next.mode !== WALLPAPER_ENGINE_MODE) {
         const error = new Error('Wallpaper Engine follow response was malformed');
-        error.code = 'bad-response';
+        error.code = BAD_RESPONSE;
         throw error;
       }
       if (disposed || activeController !== controller) {
@@ -355,7 +359,7 @@ export function createStore() {
       disposed ||
       isBusyPhase(snapshot.phase) ||
       !snapshot.loaded ||
-      snapshot.mode !== 'wallpaper-engine'
+      snapshot.mode !== WALLPAPER_ENGINE_MODE
     ) {
       return;
     }
@@ -371,9 +375,9 @@ export function createStore() {
         signal: controller.signal,
       });
       const next = parsePayload(payload);
-      if (next.mode === 'wallpaper-engine') {
+      if (next.mode === WALLPAPER_ENGINE_MODE) {
         const error = new Error('Wallpaper Engine stop response was malformed');
-        error.code = 'bad-response';
+        error.code = BAD_RESPONSE;
         throw error;
       }
       if (disposed || activeController !== controller) {
@@ -401,7 +405,8 @@ export function createStore() {
   }
 
   async function refreshDesktop() {
-    const followingSnapshot = snapshot.mode === 'desktop' || snapshot.mode === 'wallpaper-engine';
+    const followingSnapshot =
+      snapshot.mode === DESKTOP_MODE || snapshot.mode === WALLPAPER_ENGINE_MODE;
     if (disposed || !followingSnapshot || snapshot.phase !== 'idle' || activeController !== null) {
       return;
     }

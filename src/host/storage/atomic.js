@@ -11,8 +11,8 @@ export function createQueue() {
   return (task) => {
     const run = tail.then(task, task);
     tail = run.then(
-      () => {},
-      () => {},
+      () => null,
+      () => null,
     );
     return run;
   };

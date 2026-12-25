@@ -12,6 +12,19 @@ import { readMeta } from '../../storage/records.js';
 import { readImageBody } from '../bodies.js';
 import { isOwner, sendJson, sendMethodNotAllowed } from '../respond.js';
 
+async function readImageBodyOrRespond(req, res) {
+  try {
+    return await readImageBody(req);
+  } catch (error) {
+    if (error.code !== 'too-large') {
+      throw error;
+    }
+    req.resume();
+    sendJson(res, 413, { code: 'too-large' });
+    return null;
+  }
+}
+
 export function createImageHandler({ enqueue }) {
   return async (req, res, peer) => {
     if (!isOwner(peer)) {
@@ -46,16 +59,9 @@ export function createImageHandler({ enqueue }) {
       }
 
       if (method === 'PUT') {
-        let body;
-        try {
-          body = await readImageBody(req);
-        } catch (error) {
-          if (error.code === 'too-large') {
-            req.resume();
-            sendJson(res, 413, { code: 'too-large' });
-            return;
-          }
-          throw error;
+        const body = await readImageBodyOrRespond(req, res);
+        if (body === null) {
+          return;
         }
         if (body.length === 0) {
           sendJson(res, 400, { code: 'empty-image' });
