@@ -39,7 +39,7 @@ async function writePreferenceMode(mode) {
   await writeAtomic(preferencePath(), JSON.stringify({ schema: 1, mode }));
 }
 
-export async function setFollowDesktop(enabled) {
+async function setFollowDesktop(enabled) {
   if (enabled) {
     await writePreferenceMode('desktop');
   } else if ((await readPreferenceMode()) === 'desktop') {
@@ -47,7 +47,7 @@ export async function setFollowDesktop(enabled) {
   }
 }
 
-export async function setFollowWallpaperEngine(enabled) {
+async function setFollowWallpaperEngine(enabled) {
   if (enabled) {
     await writePreferenceMode('wallpaper-engine');
   } else if ((await readPreferenceMode()) === 'wallpaper-engine') {

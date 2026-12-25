@@ -13,7 +13,7 @@ async function readConfig(installDir) {
   }
 }
 
-export function chooseProfile(config, env) {
+function chooseProfile(config, env) {
   if (!config || typeof config !== 'object') {
     return { name: null, profile: null };
   }

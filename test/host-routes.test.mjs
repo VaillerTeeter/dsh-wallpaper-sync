@@ -7,6 +7,7 @@ test('Host entry re-exports the DSH contract and keeps the original route table'
   assert.equal(host.inject.length, 1);
   assert.equal(host.inject[0], 'webServer');
   assert.equal(typeof host.apply, 'function');
+  assert.equal(host.API_PREFIX, '/api/background-skin');
   assert.equal(host.STATE_PATH, '/api/background-skin/state');
   assert.equal(host.MAX_IMAGE_BYTES, 20 * 1024 * 1024);
   assert.equal(host.DEFAULT_OPACITY, 70);

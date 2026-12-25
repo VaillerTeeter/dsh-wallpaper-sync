@@ -465,7 +465,8 @@ jobs:
 
       - name: Install knip
         if: steps.check.outputs.found == 'true'
-        run: npm install -g knip@5.38.0
+        # knip 5.38 relies on getDefaultLibFilePath, which TypeScript 7 removed.
+        run: npm install -g knip@5.38.0 typescript@5.9.3
 
       - name: Run knip
         if: steps.check.outputs.found == 'true'

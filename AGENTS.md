@@ -59,6 +59,7 @@ It is not a multi-language example collection.
 
 The tree lists every repository file (excluding `.git/`, `node_modules/`, and local temporary caches) with a brief purpose for each file.
 
+<!-- editorconfig-checker-disable -->
 ```text
 dsh-wallpaper-sync/
 ├─ .editorconfig  # EditorConfig rules: UTF-8, LF, 2-space indent; Markdown keeps trailing spaces and GPL LICENSE indentation is unchecked.
@@ -212,6 +213,7 @@ dsh-wallpaper-sync/
    ├─ webwallgl.global.min.js  # Vendored, minimally patched WebWallGL browser build for live WPE scene rendering.
    └─ webwallgl.LICENSE.txt  # Third-party MIT license for the bundled WebWallGL build.
 ```
+<!-- editorconfig-checker-enable -->
 
 ## Development Commands
 
