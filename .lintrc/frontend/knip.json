@@ -1,0 +1,65 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+
+  "entry": [
+    "src/index.js",
+    "src/client/index.js",
+    "scripts/build-client.mjs",
+    "test/**/*.mjs"
+  ],
+
+  "project": ["src/**/*.js", "scripts/**/*.mjs", "test/**/*.mjs"],
+
+  "ignore": [
+    ".github/**",
+    ".lintrc/**",
+    ".vscode/**",
+    "node_modules/**",
+    "lib/**",
+    "vendor/**",
+    "dist/**",
+    "build/**",
+    "coverage/**",
+    "test/.tmp-*/**",
+    "*.config.{js,ts,mjs,cjs}",
+    "eslint.config.*",
+    "prettier.config.*"
+  ],
+
+  "ignoreDependencies": [
+    "@commitlint/cli",
+    "@commitlint/config-conventional",
+    "@prantlf/jsonlint",
+    "conventional-changelog-conventionalcommits",
+    "esbuild",
+    "eslint",
+    "eslint-plugin-import",
+    "eslint-plugin-jsdoc",
+    "eslint-plugin-n",
+    "eslint-plugin-promise",
+    "eslint-plugin-security",
+    "eslint-plugin-sonarjs",
+    "eslint-plugin-unicorn",
+    "prettier",
+    "react"
+  ],
+  "ignoreBinaries": [],
+  "includeEntryExports": true,
+
+  "rules": {
+    "files": "error",
+    "dependencies": "error",
+    "devDependencies": "error",
+    "optionalPeerDependencies": "error",
+    "unlisted": "error",
+    "binaries": "error",
+    "unresolved": "error",
+    "exports": "error",
+    "nsExports": "error",
+    "classMembers": "error",
+    "types": "error",
+    "nsTypes": "error",
+    "enumMembers": "error",
+    "duplicates": "error"
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "name": "dsh-wallpaper-sync",
+  "version": "1.8.6",
+  "private": true,
+  "description": "Set a background image for DSH, follow the Windows desktop, or live-render the active Wallpaper Engine scene, video, web wallpaper, or preset picture.",
+  "license": "GPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/VaillerTeeter/dsh-wallpaper-sync.git"
+  },
+  "homepage": "https://github.com/VaillerTeeter/dsh-wallpaper-sync#readme",
+  "bugs": {
+    "url": "https://github.com/VaillerTeeter/dsh-wallpaper-sync/issues"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "wallpaper",
+    "wallpaper-engine",
+    "background"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js",
+    "./client": "./lib/client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./assets/icon.svg"
+  },
+  "scripts": {
+    "build": "node scripts/build-client.mjs",
+    "pretest": "npm run build",
+    "test": "node --test --test-isolation=none --test-concurrency=1",
+    "prepack": "npm run build"
+  },
+  "files": [
+    "src/index.js",
+    "src/host",
+    "src/wpe",
+    "src/shared",
+    "lib/client.js",
+    "vendor/webwallgl.global.min.js",
+    "vendor/webwallgl.LICENSE.txt",
+    "vendor/WEBWALLGL_PATCH.md",
+    "cordis.patch.yml",
+    "README.md",
+    "locale/*.json",
+    "assets/icon.svg"
+  ],
+  "engines": {
+    "node": ">=22",
+    "dsh": "^0.3.0-rc.4"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
+    }
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.4",
+    "@commitlint/cli": "^19.6.0",
+    "@commitlint/config-conventional": "^19.6.0",
+    "@ls-lint/ls-lint": "^2.3.2",
+    "@prantlf/jsonlint": "^16.1.0",
+    "conventional-changelog-conventionalcommits": "^8.0.0",
+    "cspell": "^8.17.1",
+    "esbuild": "^0.28.2",
+    "eslint": "^8.57.1",
+    "eslint-plugin-import": "^2.32.0",
+    "eslint-plugin-jsdoc": "^48.11.0",
+    "eslint-plugin-n": "^17.24.0",
+    "eslint-plugin-promise": "^6.6.0",
+    "eslint-plugin-security": "^2.1.1",
+    "eslint-plugin-sonarjs": "^0.25.1",
+    "eslint-plugin-unicorn": "^52.0.0",
+    "knip": "5.38.0",
+    "license-checker": "^25.0.1",
+    "prettier": "^3.10.3",
+    "typescript": "5.9.3"
+  }
+}

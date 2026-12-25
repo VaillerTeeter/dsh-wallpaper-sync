@@ -1,0 +1,4 @@
+---
+- insert:
+    - id: background-skin
+      name: 'dsh-wallpaper-sync'
