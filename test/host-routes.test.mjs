@@ -3,13 +3,13 @@ import test from 'node:test';
 
 import {
   API_PREFIX,
+  apply,
   DEFAULT_ACRYLIC,
   DEFAULT_FADE,
   DEFAULT_OPACITY,
+  inject,
   MAX_IMAGE_BYTES,
   STATE_PATH,
-  apply,
-  inject,
 } from '../src/index.js';
 
 const EFFECT_LABELS = [

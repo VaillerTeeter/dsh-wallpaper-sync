@@ -58,15 +58,15 @@ gh pr create --title "标题" --body-file tmp/pr-<number>-body.md --base master
 
 使用 [Conventional Commits](https://www.conventionalcommits.org/) 规范：
 
-| 前缀 | 用途 |
-| --- | --- |
-| `feat:` | 新功能 |
-| `fix:` | Bug 修复 |
-| `docs:` | 文档变更 |
-| `chore:` | 构建/工具/配置等杂项 |
+| 前缀        | 用途                           |
+| ----------- | ------------------------------ |
+| `feat:`     | 新功能                         |
+| `fix:`      | Bug 修复                       |
+| `docs:`     | 文档变更                       |
+| `chore:`    | 构建/工具/配置等杂项           |
 | `refactor:` | 重构（不新增功能，不修复 Bug） |
-| `style:` | 代码格式调整（不影响逻辑） |
-| `test:` | 添加或修改测试 |
+| `style:`    | 代码格式调整（不影响逻辑）     |
+| `test:`     | 添加或修改测试                 |
 
 示例：`feat(client): add wallpaper fit option`
 

@@ -1,10 +1,10 @@
 import {
+  appearanceEquals,
   DEFAULT_APPEARANCE,
   MAX_FADE,
   MAX_OPACITY,
   MIN_FADE,
   MIN_OPACITY,
-  appearanceEquals,
   pickAppearance,
 } from '../../shared/appearance.js';
 import {

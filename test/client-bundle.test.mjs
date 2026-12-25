@@ -83,7 +83,6 @@ function createSandbox(registrations, document) {
     clearTimeout,
     setInterval,
     clearInterval,
-    AbortController,
     fetch: () =>
       Promise.resolve({
         ok: true,
@@ -105,6 +104,10 @@ function createSandbox(registrations, document) {
           }),
       }),
   };
+  Object.defineProperty(sandbox, 'AbortController', {
+    enumerable: true,
+    value: AbortController,
+  });
   sandbox.globalThis = sandbox;
   return sandbox;
 }
