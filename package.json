@@ -61,7 +61,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",
-    "@commitlint/cli": "^19.6.0",
+    "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^19.6.0",
     "@ls-lint/ls-lint": "^2.3.2",
     "@prantlf/jsonlint": "^16.1.0",
