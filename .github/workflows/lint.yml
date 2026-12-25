@@ -401,6 +401,11 @@ jobs:
           fi
           for sha in "${shas[@]}"; do
             subject=$(git log -1 --format=%s "$sha")
+            author=$(git log -1 --format=%an "$sha")
+            if [[ "$author" == "dependabot[bot]" ]]; then
+              echo "Skipping Commitlint for Dependabot-generated commit ${sha} : ${subject}"
+              continue
+            fi
             echo "--- Linting commit ${sha} : ${subject} ---"
             # Strip any leading UTF-8 BOM (EF BB BF) before linting so that
             # commits authored with Windows tooling do not fail header rules.
