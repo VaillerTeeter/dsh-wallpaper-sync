@@ -88,7 +88,8 @@ dsh-wallpaper-sync/
 │  │  ├─ feature_request_en.md  # English feature request issue template.
 │  │  └─ feature_request_zh.md  # Chinese feature request issue template.
 │  └─ workflows/
-│     └─ lint.yml  # GitHub Actions lint workflow: 17 checks plus the all-checks summary gate.
+│     ├─ lint.yml  # GitHub Actions lint workflow: 17 checks plus the all-checks summary gate.
+│     └─ publish.yml  # GitHub Actions npm publish workflow using trusted publishing (OIDC).
 ├─ .lintrc/
 │  ├─ data-formats/
 │  │  └─ yaml/

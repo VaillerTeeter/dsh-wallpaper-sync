@@ -2,6 +2,12 @@
 
 只为 DSH 的中间内容区、左右侧边栏等插件作用区域换背景：可以用自己的图片，跟随 Windows 当前的桌面壁纸，或选择同步 Wallpaper Engine。窗口顶部标题栏保持 DSH 默认，不应用背景。不加主题预设、音效或其他装饰。
 
+## 安装与更新
+
+在 DSH 桌面端打开 **插件**，点击 **添加插件**，在输入框中填写 `dsh-wallpaper-sync` 并安装；完成后点击 **立即启用**。
+
+插件通过 npm 发布。后续发布新版本后，在 **插件** 页面打开本插件，通过 **版本** 区块中的 **更新** 按钮手动更新；不会自动升级。
+
 ## 使用
 
 1. 打开 **设置**（点击左下角头像，在账号菜单里选择「设置」，或按 `Ctrl+,`），在左侧选择 **背景图片**。
@@ -83,6 +89,12 @@ Host 端（`src/index.js`、`src/host/`、`src/wpe/`、`src/shared/`）由 Node 
 ## CI 检查说明
 
 > 详细的 CI 检查规则文档已独立维护，请参阅 [ci-checks.md](.github/docs/ci/ci-checks.md)。
+
+## 发布
+
+更新 `package.json` 的 `version` 后推送并创建 GitHub Release（tag 使用 `vX.Y.Z` 或 `X.Y.Z`）；`Publish npm` 工作流会运行测试并通过 npm Trusted Publishing（OIDC）发布带 provenance 的包。
+
+首次发布需先由维护者将包发布到 npm，并在 npm 包设置的 Trusted Publishers 中添加本仓库的 `publish.yml` 工作流。
 
 ## 相关链接
 
