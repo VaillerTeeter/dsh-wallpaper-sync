@@ -57,8 +57,9 @@ export function envList(value) {
 
 /**
  * Resolve a declared project-relative path without allowing an escape.
- * @param root
- * @param relative
+ * @param {string} root - Project root directory.
+ * @param {unknown} relative - Declared relative path.
+ * @returns {{ absolute: string, relative: string } | null} Safe path pair, or null when invalid.
  */
 export function safeRelative(root, relative) {
   if (typeof relative !== 'string' || relative.trim() === '' || relative.includes('\0')) {

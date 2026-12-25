@@ -14,8 +14,7 @@ export function createWallpaperEngineInventoryHandler() {
     try {
       const inventory = await getWallpaperEngineInventory();
       sendJson(res, 200, inventory);
-    } catch (error) {
-      console.error('[background-skin] wallpaper engine inventory failed:', error);
+    } catch {
       sendJson(res, 500, { code: 'inventory-failed' });
     }
   };

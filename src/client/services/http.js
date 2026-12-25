@@ -1,7 +1,8 @@
 /**
  * Fetch same-origin JSON and normalize HTTP failures into coded errors.
- * @param url
- * @param init
+ * @param {string} url - Same-origin request URL.
+ * @param {object} init - Fetch options.
+ * @returns {Promise<unknown>} Parsed JSON response payload.
  */
 export async function requestJson(url, init) {
   const response = await fetch(url, {

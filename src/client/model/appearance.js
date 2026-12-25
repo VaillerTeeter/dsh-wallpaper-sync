@@ -10,7 +10,8 @@ import {
 
 /**
  * Coerce an appearance payload into valid integer/boolean values.
- * @param source
+ * @param {unknown} source - Raw appearance payload from state or an API response.
+ * @returns {{ opacity: number, fade: number, acrylic: boolean }} Normalized appearance values.
  */
 export function normalizeAppearance(source) {
   const payload = source !== null && typeof source === 'object' ? source : {};

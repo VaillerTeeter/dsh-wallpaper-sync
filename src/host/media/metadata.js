@@ -8,6 +8,26 @@ import { MIME_EXTENSIONS } from './imageFormat.js';
 const VERSION_PATTERN = /^[\da-z-]{8,80}$/;
 const FINGERPRINT_PATTERN = /^[\da-f]{64}$/;
 
+function isMetaRecord(value) {
+  return value !== null && typeof value === 'object';
+}
+
+function hasValidVersion(version) {
+  return typeof version === 'string' && VERSION_PATTERN.test(version);
+}
+
+function hasValidMime(mime) {
+  return typeof mime === 'string' && MIME_EXTENSIONS.has(mime);
+}
+
+function hasValidBytes(bytes, maxBytes) {
+  return Number.isSafeInteger(bytes) && bytes > 0 && bytes <= maxBytes;
+}
+
+function stringOr(value, fallback) {
+  return typeof value === 'string' ? value : fallback;
+}
+
 export function publicImage(meta, kind = 'custom') {
   const route = kind === 'desktop' ? DESKTOP_IMAGE_PATH : IMAGE_PATH;
   return {
@@ -22,25 +42,25 @@ export function publicImage(meta, kind = 'custom') {
 }
 
 export function normalizeMeta(value, maxBytes = MAX_IMAGE_BYTES) {
-  if (value === null || typeof value !== 'object') {
+  if (!isMetaRecord(value)) {
     return null;
   }
   const { version, mime, name, bytes, updatedAt } = value;
-  if (typeof version !== 'string' || !VERSION_PATTERN.test(version)) {
+  if (!hasValidVersion(version)) {
     return null;
   }
-  if (typeof mime !== 'string' || MIME_EXTENSIONS[mime] === undefined) {
+  if (!hasValidMime(mime)) {
     return null;
   }
-  if (!Number.isSafeInteger(bytes) || bytes <= 0 || bytes > maxBytes) {
+  if (!hasValidBytes(bytes, maxBytes)) {
     return null;
   }
   return {
     version,
     mime,
-    name: typeof name === 'string' ? name.slice(0, 160) : '',
+    name: stringOr(name, '').slice(0, 160),
     bytes,
-    updatedAt: typeof updatedAt === 'string' ? updatedAt : '',
+    updatedAt: stringOr(updatedAt, ''),
   };
 }
 
@@ -73,10 +93,11 @@ export function normalizeDesktopMeta(value) {
 /**
  * Read metadata only when its backing image still exists and stays inside the
  * expected size. A missing/corrupt record behaves like an absent wallpaper.
- * @param metaFile
- * @param resolveImage
- * @param maxBytes
- * @param parseMeta
+ * @param {string} metaFile - Metadata JSON path.
+ * @param {Function} resolveImage - Maps metadata to its backing image path.
+ * @param {number} maxBytes - Maximum allowed image size.
+ * @param {Function} parseMeta - Validates and normalizes parsed metadata.
+ * @returns {Promise<object | null>} Stored metadata, or null when absent or invalid.
  */
 export async function readStoredMeta(metaFile, resolveImage, maxBytes, parseMeta) {
   let source;

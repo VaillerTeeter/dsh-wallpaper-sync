@@ -37,11 +37,70 @@ import { createQueue } from './storage/atomic.js';
 
 export const inject = ['webServer'];
 
+function route(kind, path, handler, label) {
+  return { kind, path, handler, label };
+}
+
+function createRoutes(enqueue, eventStreams) {
+  return [
+    route('exact', STATE_PATH, createStateHandler({ enqueue }), 'state route'),
+    route('exact', IMAGE_PATH, createImageHandler({ enqueue }), 'image route'),
+    route('exact', DESKTOP_PATH, createDesktopFollowHandler({ enqueue }), 'desktop follow route'),
+    route(
+      'exact',
+      WALLPAPER_ENGINE_PATH,
+      createWallpaperEngineFollowHandler({ enqueue }),
+      'wallpaper engine follow route',
+    ),
+    route(
+      'exact',
+      WALLPAPER_ENGINE_INVENTORY_PATH,
+      createWallpaperEngineInventoryHandler(),
+      'wallpaper engine inventory route',
+    ),
+    route(
+      'prefix',
+      WALLPAPER_ENGINE_ASSETS_PATH.slice(0, -1),
+      wallpaperEngineAssetsHandler,
+      'wallpaper engine assets route',
+    ),
+    route(
+      'exact',
+      WALLPAPER_ENGINE_VENDOR_PATH,
+      wallpaperEngineVendorHandler,
+      'wallpaper engine renderer asset route',
+    ),
+    route('exact', DESKTOP_IMAGE_PATH, desktopImageHandler, 'desktop image route'),
+    route(
+      'exact',
+      EVENTS_PATH,
+      createEventsHandler({ eventStreams }),
+      'desktop wallpaper events route',
+    ),
+    route('exact', APPEARANCE_PATH, createAppearanceHandler({ enqueue }), 'appearance route'),
+  ];
+}
+
+function registerRoutes(ctx, routes) {
+  for (const entry of routes) {
+    ctx.effect(
+      () =>
+        ctx.webServer.register({
+          kind: entry.kind,
+          path: entry.path,
+          auth: 'required',
+          handler: entry.handler,
+        }),
+      `background-skin: ${entry.label}`,
+    );
+  }
+}
+
 /**
  * Mount the wallpaper routes. The browser half reads state, uploads a custom
  * image, follows the static Windows desktop wallpaper, selects the dedicated
  * Wallpaper Engine sync mode, serves a stored image, or deletes the background.
- * @param ctx - plugin context providing webServer.
+ * @param {object} ctx - Plugin context providing webServer.
  */
 export function apply(ctx) {
   const enqueue = createQueue();
@@ -56,79 +115,5 @@ export function apply(ctx) {
 
   ctx.effect(() => closeEventStreams, 'background-skin: close desktop wallpaper streams');
 
-  const routes = [
-    {
-      kind: 'exact',
-      path: STATE_PATH,
-      handler: createStateHandler({ enqueue }),
-      label: 'state route',
-    },
-    {
-      kind: 'exact',
-      path: IMAGE_PATH,
-      handler: createImageHandler({ enqueue }),
-      label: 'image route',
-    },
-    {
-      kind: 'exact',
-      path: DESKTOP_PATH,
-      handler: createDesktopFollowHandler({ enqueue }),
-      label: 'desktop follow route',
-    },
-    {
-      kind: 'exact',
-      path: WALLPAPER_ENGINE_PATH,
-      handler: createWallpaperEngineFollowHandler({ enqueue }),
-      label: 'wallpaper engine follow route',
-    },
-    {
-      kind: 'exact',
-      path: WALLPAPER_ENGINE_INVENTORY_PATH,
-      handler: createWallpaperEngineInventoryHandler(),
-      label: 'wallpaper engine inventory route',
-    },
-    {
-      kind: 'prefix',
-      path: WALLPAPER_ENGINE_ASSETS_PATH.slice(0, -1),
-      handler: wallpaperEngineAssetsHandler,
-      label: 'wallpaper engine assets route',
-    },
-    {
-      kind: 'exact',
-      path: WALLPAPER_ENGINE_VENDOR_PATH,
-      handler: wallpaperEngineVendorHandler,
-      label: 'wallpaper engine renderer asset route',
-    },
-    {
-      kind: 'exact',
-      path: DESKTOP_IMAGE_PATH,
-      handler: desktopImageHandler,
-      label: 'desktop image route',
-    },
-    {
-      kind: 'exact',
-      path: EVENTS_PATH,
-      handler: createEventsHandler({ eventStreams }),
-      label: 'desktop wallpaper events route',
-    },
-    {
-      kind: 'exact',
-      path: APPEARANCE_PATH,
-      handler: createAppearanceHandler({ enqueue }),
-      label: 'appearance route',
-    },
-  ];
-
-  for (const route of routes) {
-    ctx.effect(
-      () =>
-        ctx.webServer.register({
-          kind: route.kind,
-          path: route.path,
-          auth: 'required',
-          handler: route.handler,
-        }),
-      `background-skin: ${route.label}`,
-    );
-  }
+  registerRoutes(ctx, createRoutes(enqueue, eventStreams));
 }

@@ -5,7 +5,10 @@ export function makeVersion() {
   return `${Date.now().toString(36)}-${randomBytes(6).toString('hex')}`;
 }
 
-/** Serialize mutations so a slow upload cannot race a reset or appearance save. */
+/**
+ * Serialize mutations so a slow upload cannot race a reset or appearance save.
+ * @returns {Function} Queue function accepting async tasks.
+ */
 export function createQueue() {
   let tail = Promise.resolve();
   return (task) => {
@@ -20,8 +23,9 @@ export function createQueue() {
 
 /**
  * Write a sibling temporary file, then rename it over the target.
- * @param target
- * @param data
+ * @param {string} target - Destination file path.
+ * @param {string | Buffer} data - Bytes to write.
+ * @returns {Promise<void>} Resolves when the atomic write completes.
  */
 export async function writeAtomic(target, data) {
   const temporary = `${target}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`;

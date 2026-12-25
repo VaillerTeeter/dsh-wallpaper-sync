@@ -1,36 +1,42 @@
-export const MIME_EXTENSIONS = {
-  'image/png': 'png',
-  'image/jpeg': 'jpg',
-  'image/webp': 'webp',
-};
+const PNG_MIME = 'image/png';
+const JPEG_MIME = 'image/jpeg';
+const WEBP_MIME = 'image/webp';
 
-/**
- * Identify an accepted static image by its bytes, never by its filename.
- * @param buffer
- */
-export function detectMime(buffer) {
-  if (
-    buffer.length >= 8 &&
-    buffer[0] === 137 &&
-    buffer[1] === 80 &&
-    buffer[2] === 78 &&
-    buffer[3] === 71 &&
-    buffer[4] === 13 &&
-    buffer[5] === 10 &&
-    buffer[6] === 26 &&
-    buffer[7] === 10
-  ) {
-    return 'image/png';
-  }
-  if (buffer.length >= 3 && buffer[0] === 255 && buffer[1] === 216 && buffer[2] === 255) {
-    return 'image/jpeg';
-  }
-  if (
+export const MIME_EXTENSIONS = new Map([
+  [PNG_MIME, 'png'],
+  [JPEG_MIME, 'jpg'],
+  [WEBP_MIME, 'webp'],
+]);
+
+const PNG_MAGIC = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+const JPEG_MAGIC = Buffer.from([255, 216, 255]);
+
+function hasMagic(buffer, magic) {
+  return buffer.length >= magic.length && buffer.subarray(0, magic.length).equals(magic);
+}
+
+function isWebp(buffer) {
+  return (
     buffer.length >= 12 &&
     buffer.toString('ascii', 0, 4) === 'RIFF' &&
     buffer.toString('ascii', 8, 12) === 'WEBP'
-  ) {
-    return 'image/webp';
+  );
+}
+
+/**
+ * Identify an accepted static image by its bytes, never by its filename.
+ * @param {Buffer} buffer - Candidate image bytes.
+ * @returns {string | null} Detected MIME type, or null when unsupported.
+ */
+export function detectMime(buffer) {
+  if (hasMagic(buffer, PNG_MAGIC)) {
+    return PNG_MIME;
+  }
+  if (hasMagic(buffer, JPEG_MAGIC)) {
+    return JPEG_MIME;
+  }
+  if (isWebp(buffer)) {
+    return WEBP_MIME;
   }
   return null;
 }
@@ -81,21 +87,22 @@ function isAnimatedWebp(buffer) {
 
 /**
  * GIFs are rejected earlier; PNG and WebP need an animation chunk check.
- * @param buffer
- * @param mime
+ * @param {Buffer} buffer - Validated image bytes.
+ * @param {string} mime - Detected image MIME type.
+ * @returns {boolean} Whether the image contains animation markers.
  */
 export function isAnimatedImage(buffer, mime) {
-  if (mime === 'image/png') {
+  if (mime === PNG_MIME) {
     return isAnimatedPng(buffer);
   }
-  if (mime === 'image/webp') {
+  if (mime === WEBP_MIME) {
     return isAnimatedWebp(buffer);
   }
   return false;
 }
 
 export function displayName(input, mime) {
-  const fallback = `background.${MIME_EXTENSIONS[mime]}`;
+  const fallback = `background.${MIME_EXTENSIONS.get(mime)}`;
   if (typeof input !== 'string') {
     return fallback;
   }

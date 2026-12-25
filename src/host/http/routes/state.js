@@ -14,8 +14,7 @@ export function createStateHandler({ enqueue }) {
     try {
       const state = await enqueue(buildState);
       sendJson(res, 200, state);
-    } catch (error) {
-      console.error('[background-skin] could not read state:', error);
+    } catch {
       sendJson(res, 500, { code: 'read-failed' });
     }
   };

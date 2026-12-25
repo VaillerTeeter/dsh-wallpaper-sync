@@ -1,26 +1,46 @@
 import { DESKTOP_IMAGE_PATH, IMAGE_PATH, WALLPAPER_ENGINE_ASSETS_PATH } from '../constants.js';
 
+function stringOr(value, fallback) {
+  return typeof value === 'string' ? value : fallback;
+}
+
+function hasValidVersion(raw) {
+  return (
+    raw !== null &&
+    typeof raw === 'object' &&
+    typeof raw.version === 'string' &&
+    /^[\da-z-]{8,80}$/.test(raw.version)
+  );
+}
+
+function hasTrustedUrl(raw) {
+  return (
+    raw.kind === 'wallpaper-engine' &&
+    typeof raw.url === 'string' &&
+    raw.url.startsWith(WALLPAPER_ENGINE_ASSETS_PATH)
+  );
+}
+
+function byteCount(value) {
+  return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+}
+
 /**
  * Normalize the image descriptor returned by the Host; reject malformed versions.
- * @param raw
+ * @param {unknown} raw - Raw image descriptor from the Host.
+ * @returns {object | null} Normalized image descriptor, or null when invalid.
  */
 export function normalizeImage(raw) {
-  if (raw === null || typeof raw !== 'object') {
-    return null;
-  }
-  if (typeof raw.version !== 'string' || !/^[\da-z-]{8,80}$/.test(raw.version)) {
+  if (!hasValidVersion(raw)) {
     return null;
   }
   const route = raw.kind === 'desktop' ? DESKTOP_IMAGE_PATH : IMAGE_PATH;
-  const direct =
-    raw.kind === 'wallpaper-engine' &&
-    typeof raw.url === 'string' &&
-    raw.url.startsWith(WALLPAPER_ENGINE_ASSETS_PATH);
+  const direct = hasTrustedUrl(raw);
   return {
     version: raw.version,
     url: direct ? raw.url : `${route}?v=${encodeURIComponent(raw.version)}`,
-    mime: typeof raw.mime === 'string' ? raw.mime : '',
-    name: typeof raw.name === 'string' ? raw.name : '',
-    bytes: typeof raw.bytes === 'number' && Number.isFinite(raw.bytes) ? raw.bytes : 0,
+    mime: stringOr(raw.mime, ''),
+    name: stringOr(raw.name, ''),
+    bytes: byteCount(raw.bytes),
   };
 }

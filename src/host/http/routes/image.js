@@ -25,6 +25,85 @@ async function readImageBodyOrRespond(req, res) {
   }
 }
 
+async function sendStoredImage(req, res) {
+  const meta = await readMeta();
+  if (meta === null) {
+    sendJson(res, 404, { code: 'no-image' });
+    return;
+  }
+  const requestedVersion = new URL(String(req.url), 'http://localhost').searchParams.get('v');
+  if (requestedVersion !== null && requestedVersion !== meta.version) {
+    sendJson(res, 404, { code: 'no-image' });
+    return;
+  }
+  const info = await stat(imagePath(meta));
+  res.statusCode = 200;
+  res.setHeader('content-type', meta.mime);
+  res.setHeader('content-length', String(info.size));
+  res.setHeader('cache-control', 'private, max-age=31536000, immutable');
+  res.setHeader('x-content-type-options', 'nosniff');
+  if (req.method === 'HEAD') {
+    res.end();
+    return;
+  }
+  await pipeline(createReadStream(imagePath(meta)), res);
+}
+
+function invalidImageResponse(body) {
+  if (body.length === 0) {
+    return [400, { code: 'empty-image' }];
+  }
+  const mime = detectMime(body);
+  if (mime === null) {
+    return [415, { code: 'unsupported-format' }];
+  }
+  if (isAnimatedImage(body, mime)) {
+    return [415, { code: 'animated-image' }];
+  }
+  return [mime, null];
+}
+
+async function saveUploadedImage(req, res, enqueue) {
+  const body = await readImageBodyOrRespond(req, res);
+  if (body === null) {
+    return;
+  }
+  const [mime, problem] = invalidImageResponse(body);
+  if (problem !== null) {
+    sendJson(res, mime, problem);
+    return;
+  }
+  const requestedName = new URL(String(req.url), 'http://localhost').searchParams.get('name');
+  const saved = await enqueue(() =>
+    saveCustomImage({
+      body,
+      mime,
+      name: displayName(requestedName, mime),
+    }),
+  );
+  sendJson(res, 200, {
+    mode: 'custom',
+    image: publicImage(saved, 'custom'),
+    ...(await readAppearance()),
+  });
+}
+
+async function deleteImage(res, enqueue) {
+  const state = await enqueue(async () => {
+    await removeAllBackgrounds();
+    return buildState();
+  });
+  sendJson(res, 200, state);
+}
+
+function sendImageFailure(res, method) {
+  if (!res.headersSent) {
+    sendJson(res, 500, { code: method === 'DELETE' ? 'delete-failed' : 'save-failed' });
+  } else if (!res.writableEnded) {
+    res.end();
+  }
+}
+
 export function createImageHandler({ enqueue }) {
   return async (req, res, peer) => {
     if (!isOwner(peer)) {
@@ -34,81 +113,20 @@ export function createImageHandler({ enqueue }) {
     const { method } = req;
     try {
       if (method === 'GET' || method === 'HEAD') {
-        const meta = await readMeta();
-        if (meta === null) {
-          sendJson(res, 404, { code: 'no-image' });
-          return;
-        }
-        const requestedVersion = new URL(String(req.url), 'http://localhost').searchParams.get('v');
-        if (requestedVersion !== null && requestedVersion !== meta.version) {
-          sendJson(res, 404, { code: 'no-image' });
-          return;
-        }
-        const info = await stat(imagePath(meta));
-        res.statusCode = 200;
-        res.setHeader('content-type', meta.mime);
-        res.setHeader('content-length', String(info.size));
-        res.setHeader('cache-control', 'private, max-age=31536000, immutable');
-        res.setHeader('x-content-type-options', 'nosniff');
-        if (method === 'HEAD') {
-          res.end();
-          return;
-        }
-        await pipeline(createReadStream(imagePath(meta)), res);
+        await sendStoredImage(req, res);
         return;
       }
-
       if (method === 'PUT') {
-        const body = await readImageBodyOrRespond(req, res);
-        if (body === null) {
-          return;
-        }
-        if (body.length === 0) {
-          sendJson(res, 400, { code: 'empty-image' });
-          return;
-        }
-        const mime = detectMime(body);
-        if (mime === null) {
-          sendJson(res, 415, { code: 'unsupported-format' });
-          return;
-        }
-        if (isAnimatedImage(body, mime)) {
-          sendJson(res, 415, { code: 'animated-image' });
-          return;
-        }
-        const requestedName = new URL(String(req.url), 'http://localhost').searchParams.get('name');
-        const saved = await enqueue(() =>
-          saveCustomImage({
-            body,
-            mime,
-            name: displayName(requestedName, mime),
-          }),
-        );
-        sendJson(res, 200, {
-          mode: 'custom',
-          image: publicImage(saved, 'custom'),
-          ...(await readAppearance()),
-        });
+        await saveUploadedImage(req, res, enqueue);
         return;
       }
-
       if (method === 'DELETE') {
-        const state = await enqueue(async () => {
-          await removeAllBackgrounds();
-          return buildState();
-        });
-        sendJson(res, 200, state);
+        await deleteImage(res, enqueue);
         return;
       }
-
       sendMethodNotAllowed(res, 'GET, HEAD, PUT, DELETE');
-    } catch (error) {
-      console.error(`[background-skin] ${method} request failed:`, error);
-      if (!res.headersSent) {
-        sendJson(res, 500, { code: method === 'DELETE' ? 'delete-failed' : 'save-failed' });
-      } else if (!res.writableEnded) {
-        res.end();
-      }
+    } catch {
+      sendImageFailure(res, method);
     }
   };
 }

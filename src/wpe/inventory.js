@@ -6,9 +6,7 @@ import { discoverWallpaperEngine } from './discovery.js';
 import { isDirectory } from './paths.js';
 import { inspectProject } from './projects.js';
 
-export async function getWallpaperEngineInventory({ env = process.env, force = false } = {}) {
-  const discovery = await discoverWallpaperEngine({ env, force });
-  const active = await getActiveWallpaper({ env, force });
+async function projectRoots(discovery) {
   const roots = [];
   if (discovery.installDir) {
     for (const scope of ['defaultprojects', 'myprojects']) {
@@ -21,39 +19,58 @@ export async function getWallpaperEngineInventory({ env = process.env, force = f
   for (const dir of discovery.workshopRoots) {
     roots.push({ root: dir, source: 'workshop' });
   }
-  const byType = {};
-  const byCategory = {};
-  const byRenderType = {};
-  let total = 0;
-  for (const entry of roots) {
-    let dirs;
-    try {
-      dirs = await readdir(entry.root, { withFileTypes: true });
-    } catch {
+  return roots;
+}
+
+async function projectsInRoot(entry, discovery, env) {
+  let children;
+  try {
+    children = await readdir(entry.root, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  const projects = [];
+  for (const child of children) {
+    if (!child.isDirectory()) {
       continue;
     }
-    for (const child of dirs) {
-      if (!child.isDirectory()) {
-        continue;
-      }
-      const project = await inspectProject(path.join(entry.root, child.name), entry.source, {
-        ...discovery,
-        env,
-      });
-      if (!project) {
-        continue;
-      }
+    const project = await inspectProject(path.join(entry.root, child.name), entry.source, {
+      ...discovery,
+      env,
+    });
+    if (project) {
+      projects.push(project);
+    }
+  }
+  return projects;
+}
+
+function increment(counts, key) {
+  counts.set(key, (counts.get(key) ?? 0) + 1);
+}
+
+export async function getWallpaperEngineInventory({ env = process.env, force = false } = {}) {
+  const discovery = await discoverWallpaperEngine({ env, force });
+  const active = await getActiveWallpaper({ env, force });
+  const roots = await projectRoots(discovery);
+  const byType = new Map();
+  const byCategory = new Map();
+  const byRenderType = new Map();
+  let total = 0;
+  for (const entry of roots) {
+    const projects = await projectsInRoot(entry, discovery, env);
+    for (const project of projects) {
       total++;
-      byType[project.type] = (byType[project.type] || 0) + 1;
-      byCategory[project.category] = (byCategory[project.category] || 0) + 1;
-      byRenderType[project.renderType] = (byRenderType[project.renderType] || 0) + 1;
+      increment(byType, project.type);
+      increment(byCategory, project.category);
+      increment(byRenderType, project.renderType);
     }
   }
   return {
     total,
-    byType,
-    byCategory,
-    byRenderType,
+    byType: Object.fromEntries(byType),
+    byCategory: Object.fromEntries(byCategory),
+    byRenderType: Object.fromEntries(byRenderType),
     installFound: Boolean(discovery.installDir),
     workshopRoots: discovery.workshopRoots,
     libraryCount: discovery.libraryDirs.length,

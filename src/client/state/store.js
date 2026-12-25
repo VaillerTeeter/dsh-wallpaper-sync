@@ -21,579 +21,503 @@ const BAD_RESPONSE = 'bad-response';
 const DESKTOP_MODE = 'desktop';
 const WALLPAPER_ENGINE_MODE = 'wallpaper-engine';
 
-/** Client-side source of truth for the wallpaper mode, appearance, and transient UI state. */
-export function createStore() {
-  let snapshot = {
-    loaded: false,
-    mode: 'none',
-    image: null,
-    engine: null,
-    engineStatus: null,
-    ...DEFAULT_APPEARANCE,
-    phase: 'loading',
-    error: null,
-    notice: null,
+function createStoreState() {
+  return {
+    snapshot: {
+      loaded: false,
+      mode: 'none',
+      image: null,
+      engine: null,
+      engineStatus: null,
+      ...DEFAULT_APPEARANCE,
+      phase: 'loading',
+      error: null,
+      notice: null,
+    },
+    listeners: new Set(),
+    disposed: false,
+    activeController: null,
+    lastSavedAppearance: { ...DEFAULT_APPEARANCE },
+    desiredAppearance: null,
+    appearanceTimer: null,
+    appearanceSaving: false,
   };
-  const listeners = new Set();
-  let disposed = false;
-  let activeController = null;
-  let lastSavedAppearance = { ...DEFAULT_APPEARANCE };
-  let desiredAppearance = null;
-  let appearanceTimer = null;
-  let appearanceSaving = false;
+}
 
-  function emit(patch) {
-    snapshot = { ...snapshot, ...patch };
-    for (const listener of listeners) {
-      try {
-        listener();
-      } catch (error) {
-        console.error('[background-skin] store listener failed', error);
-      }
-    }
-  }
-
-  function adoptAppearance(next) {
-    if (desiredAppearance === null) {
-      lastSavedAppearance = pickAppearance(next);
-      return { ...lastSavedAppearance };
-    }
-    return { ...desiredAppearance };
-  }
-
-  async function load() {
-    if (disposed) {
-      return;
-    }
-    if (activeController !== null) {
-      activeController.abort();
-    }
-    const controller = new AbortController();
-    activeController = controller;
-    emit({ phase: 'loading', error: null, notice: null });
+function emit(state, patch) {
+  state.snapshot = { ...state.snapshot, ...patch };
+  for (const listener of state.listeners) {
     try {
-      const payload = await requestJson(STATE_PATH, { signal: controller.signal });
-      if (disposed || activeController !== controller) {
-        return;
-      }
-      const next = parsePayload(payload);
-      activeController = null;
-      const appearance = adoptAppearance(next);
-      emit({
-        loaded: true,
-        mode: next.mode,
-        image: next.image,
-        engine: next.engine,
-        ...appearance,
-        phase: 'idle',
-        error: null,
-        notice: null,
-      });
-    } catch (error) {
-      if (disposed || activeController !== controller || error.name === 'AbortError') {
-        return;
-      }
-      activeController = null;
-      emit({
-        loaded: false,
-        mode: 'none',
-        image: null,
-        engine: null,
-        phase: 'loadError',
-        error: null,
-        notice: null,
-      });
+      listener();
+    } catch {
+      // A failing subscriber must not prevent the remaining listeners from running.
     }
   }
+}
 
-  async function save(file) {
-    if (disposed || isBusyPhase(snapshot.phase)) {
+function adoptAppearance(state, next) {
+  if (state.desiredAppearance === null) {
+    state.lastSavedAppearance = pickAppearance(next);
+    return { ...state.lastSavedAppearance };
+  }
+  return { ...state.desiredAppearance };
+}
+
+function badResponse(message) {
+  const error = new Error(message);
+  error.code = BAD_RESPONSE;
+  return error;
+}
+
+function isCurrent(state, controller) {
+  return !state.disposed && state.activeController === controller;
+}
+
+function startAction(state, phase) {
+  if (state.disposed || isBusyPhase(state.snapshot.phase) || !state.snapshot.loaded) {
+    return null;
+  }
+  if (state.activeController !== null) {
+    state.activeController.abort();
+  }
+  const controller = new AbortController();
+  state.activeController = controller;
+  emit(state, { phase, error: null, notice: null });
+  return controller;
+}
+
+function completeAction(state, next, config) {
+  const appearance = adoptAppearance(state, next);
+  const notice = config.notice ? config.notice(next) : null;
+  const overrides = config.overrides ? config.overrides(next) : {};
+  emit(state, {
+    loaded: true,
+    mode: next.mode,
+    image: next.image,
+    engine: next.engine,
+    ...appearance,
+    phase: 'idle',
+    error: null,
+    notice,
+    ...overrides,
+  });
+}
+
+async function runAction(state, controller, config) {
+  try {
+    const payload = await config.request(controller.signal);
+    const next = parsePayload(payload);
+    if (config.validate && !config.validate(next)) {
+      throw badResponse(config.errorMessage);
+    }
+    if (!isCurrent(state, controller)) {
       return;
     }
-    if (!file || !ACCEPTED_TYPES.has(file.type)) {
-      emit({ error: 'invalidType', notice: null });
+    state.activeController = null;
+    completeAction(state, next, config);
+  } catch (error) {
+    if (!isCurrent(state, controller) || error.name === 'AbortError') {
       return;
     }
-    if (file.size <= 0) {
-      emit({ error: 'unsupported', notice: null });
+    state.activeController = null;
+    emit(state, { phase: 'idle', error: errorKey(error, config.failureKey), notice: null });
+  }
+}
+
+async function loadStore(state) {
+  if (state.disposed) {
+    return;
+  }
+  if (state.activeController !== null) {
+    state.activeController.abort();
+  }
+  const controller = new AbortController();
+  state.activeController = controller;
+  emit(state, { phase: 'loading', error: null, notice: null });
+  try {
+    const payload = await requestJson(STATE_PATH, { signal: controller.signal });
+    if (!isCurrent(state, controller)) {
       return;
     }
-    if (file.size > MAX_IMAGE_BYTES) {
-      emit({ error: 'tooLarge', notice: null });
+    const next = parsePayload(payload);
+    state.activeController = null;
+    const appearance = adoptAppearance(state, next);
+    emit(state, {
+      loaded: true,
+      mode: next.mode,
+      image: next.image,
+      engine: next.engine,
+      ...appearance,
+      phase: 'idle',
+      error: null,
+      notice: null,
+    });
+  } catch (error) {
+    if (!isCurrent(state, controller) || error.name === 'AbortError') {
       return;
     }
-    if (!snapshot.loaded) {
-      return;
-    }
-    if (activeController !== null) {
-      activeController.abort();
-    }
-    const controller = new AbortController();
-    activeController = controller;
-    emit({ phase: 'saving', error: null, notice: null });
-    try {
-      const query = encodeURIComponent(file.name || 'background');
-      const payload = await requestJson(`${IMAGE_PATH}?name=${query}`, {
+    state.activeController = null;
+    emit(state, {
+      loaded: false,
+      mode: 'none',
+      image: null,
+      engine: null,
+      phase: 'loadError',
+      error: null,
+      notice: null,
+    });
+  }
+}
+
+async function saveImage(state, file) {
+  if (state.disposed || isBusyPhase(state.snapshot.phase)) {
+    return;
+  }
+  if (!file || !ACCEPTED_TYPES.has(file.type)) {
+    emit(state, { error: 'invalidType', notice: null });
+    return;
+  }
+  if (file.size <= 0) {
+    emit(state, { error: 'unsupported', notice: null });
+    return;
+  }
+  if (file.size > MAX_IMAGE_BYTES) {
+    emit(state, { error: 'tooLarge', notice: null });
+    return;
+  }
+  const controller = startAction(state, 'saving');
+  if (controller === null) {
+    return;
+  }
+  const query = encodeURIComponent(file.name || 'background');
+  await runAction(state, controller, {
+    request: (signal) =>
+      requestJson(`${IMAGE_PATH}?name=${query}`, {
         method: 'PUT',
         headers: { 'content-type': file.type },
         body: file,
-        signal: controller.signal,
-      });
-      const next = parsePayload(payload);
-      if (next.mode !== 'custom' || next.image === null) {
-        const error = new Error('Saved image response was malformed');
-        error.code = BAD_RESPONSE;
-        throw error;
-      }
-      if (disposed || activeController !== controller) {
-        return;
-      }
-      activeController = null;
-      const appearance = adoptAppearance(next);
-      emit({
+        signal,
+      }),
+    validate: (next) => next.mode === 'custom' && next.image !== null,
+    errorMessage: 'Saved image response was malformed',
+    failureKey: 'saveFailed',
+    notice: () => 'saved',
+  });
+}
+
+async function clearImage(state) {
+  const controller = startAction(state, 'clearing');
+  if (controller === null) {
+    return;
+  }
+  await runAction(state, controller, {
+    request: (signal) => requestJson(IMAGE_PATH, { method: 'DELETE', signal }),
+    validate: (next) => next.image === null,
+    errorMessage: 'Reset response still contained an image',
+    failureKey: 'clearFailed',
+    notice: () => 'cleared',
+    overrides: () => ({ image: null, engine: null }),
+  });
+}
+
+async function followDesktopMode(state) {
+  const controller = startAction(state, 'following');
+  if (controller === null) {
+    return;
+  }
+  await runAction(state, controller, {
+    request: (signal) => requestJson(DESKTOP_PATH, { method: 'PUT', signal }),
+    validate: (next) => next.mode === DESKTOP_MODE,
+    errorMessage: 'Desktop follow response was malformed',
+    failureKey: 'followFailed',
+    notice: (next) => (next.image === null ? null : 'following'),
+  });
+}
+
+async function unfollowDesktopMode(state) {
+  if (state.snapshot.mode !== DESKTOP_MODE) {
+    return;
+  }
+  const controller = startAction(state, 'unfollowing');
+  if (controller === null) {
+    return;
+  }
+  await runAction(state, controller, {
+    request: (signal) => requestJson(DESKTOP_PATH, { method: 'DELETE', signal }),
+    validate: (next) => next.mode !== DESKTOP_MODE,
+    errorMessage: 'Desktop stop response was malformed',
+    failureKey: 'unfollowFailed',
+  });
+}
+
+async function followWallpaperEngineMode(state) {
+  const controller = startAction(state, 'following');
+  if (controller === null) {
+    return;
+  }
+  await runAction(state, controller, {
+    request: (signal) => requestJson(WALLPAPER_ENGINE_PATH, { method: 'PUT', signal }),
+    validate: (next) => next.mode === WALLPAPER_ENGINE_MODE,
+    errorMessage: 'Wallpaper Engine follow response was malformed',
+    failureKey: 'wpeFollowFailed',
+    notice: (next) => (next.image === null ? null : 'wpeFollowing'),
+  });
+}
+
+async function unfollowWallpaperEngineMode(state) {
+  if (state.snapshot.mode !== WALLPAPER_ENGINE_MODE) {
+    return;
+  }
+  const controller = startAction(state, 'unfollowing');
+  if (controller === null) {
+    return;
+  }
+  await runAction(state, controller, {
+    request: (signal) => requestJson(WALLPAPER_ENGINE_PATH, { method: 'DELETE', signal }),
+    validate: (next) => next.mode !== WALLPAPER_ENGINE_MODE,
+    errorMessage: 'Wallpaper Engine stop response was malformed',
+    failureKey: 'wpeUnfollowFailed',
+  });
+}
+
+function shouldRefreshDesktop(state) {
+  const { snapshot } = state;
+  const following = snapshot.mode === DESKTOP_MODE || snapshot.mode === WALLPAPER_ENGINE_MODE;
+  return (
+    !state.disposed && following && snapshot.phase === 'idle' && state.activeController === null
+  );
+}
+
+function imageVersion(image) {
+  return image && image.version;
+}
+
+function desktopStateChanged(state, next, appearance) {
+  const current = state.snapshot;
+  return (
+    next.mode !== current.mode ||
+    imageVersion(next.image) !== imageVersion(current.image) ||
+    JSON.stringify(next.engine) !== JSON.stringify(current.engine) ||
+    !appearanceEquals(appearance, current)
+  );
+}
+
+async function refreshDesktop(state) {
+  if (!shouldRefreshDesktop(state)) {
+    return;
+  }
+  const controller = new AbortController();
+  state.activeController = controller;
+  try {
+    const payload = await requestJson(STATE_PATH, { signal: controller.signal });
+    if (!isCurrent(state, controller)) {
+      return;
+    }
+    const next = parsePayload(payload);
+    state.activeController = null;
+    const appearance = adoptAppearance(state, next);
+    if (desktopStateChanged(state, next, appearance)) {
+      emit(state, {
         loaded: true,
         mode: next.mode,
         image: next.image,
         engine: next.engine,
         ...appearance,
-        phase: 'idle',
-        error: null,
-        notice: 'saved',
       });
-    } catch (error) {
-      if (disposed || activeController !== controller || error.name === 'AbortError') {
-        return;
-      }
-      activeController = null;
-      emit({ phase: 'idle', error: errorKey(error, 'saveFailed'), notice: null });
+    }
+  } catch {
+    if (state.activeController === controller) {
+      state.activeController = null;
     }
   }
+}
 
-  async function clear() {
-    if (disposed || isBusyPhase(snapshot.phase)) {
+function pendingAppearanceMatches(state, value) {
+  return state.desiredAppearance !== null && appearanceEquals(state.desiredAppearance, value);
+}
+
+function settleSavedAppearance(state, value, saved) {
+  if (!pendingAppearanceMatches(state, value)) {
+    return;
+  }
+  state.desiredAppearance = null;
+  if (!appearanceEquals(saved, state.snapshot)) {
+    emit(state, { ...saved });
+  }
+}
+
+function settleFailedAppearance(state, value) {
+  if (!pendingAppearanceMatches(state, value)) {
+    return;
+  }
+  state.desiredAppearance = null;
+  emit(state, { ...state.lastSavedAppearance, error: 'appearanceSaveFailed', notice: null });
+}
+
+function scheduleAppearanceFlush(state) {
+  if (state.disposed || state.desiredAppearance === null || state.appearanceTimer !== null) {
+    return;
+  }
+  state.appearanceTimer = setTimeout(() => {
+    state.appearanceTimer = null;
+    void flushAppearance(state);
+  }, 120);
+}
+
+async function flushAppearance(state) {
+  if (state.disposed || state.desiredAppearance === null || state.appearanceSaving) {
+    return;
+  }
+  const value = { ...state.desiredAppearance };
+  state.appearanceSaving = true;
+  try {
+    const payload = await requestJson(APPEARANCE_PATH, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(value),
+    });
+    if (state.disposed) {
       return;
     }
-    if (!snapshot.loaded) {
-      return;
+    const saved = normalizeAppearance(payload);
+    state.lastSavedAppearance = saved;
+    settleSavedAppearance(state, value, saved);
+  } catch {
+    if (!state.disposed) {
+      settleFailedAppearance(state, value);
     }
-    if (activeController !== null) {
-      activeController.abort();
+  } finally {
+    state.appearanceSaving = false;
+    scheduleAppearanceFlush(state);
+  }
+}
+
+function clampInteger(value, minimum, maximum) {
+  return Math.max(minimum, Math.min(maximum, value));
+}
+
+function applyAppearanceField(next, field, value) {
+  switch (field) {
+    case 'opacity': {
+      if (!Number.isInteger(value)) {
+        return false;
+      }
+      next.opacity = clampInteger(value, MIN_OPACITY, MAX_OPACITY);
+      return true;
     }
-    const controller = new AbortController();
-    activeController = controller;
-    emit({ phase: 'clearing', error: null, notice: null });
-    try {
-      const payload = await requestJson(IMAGE_PATH, {
-        method: 'DELETE',
-        signal: controller.signal,
-      });
-      const next = parsePayload(payload);
-      if (next.image !== null) {
-        const error = new Error('Reset response still contained an image');
-        error.code = BAD_RESPONSE;
-        throw error;
+    case 'fade': {
+      if (!Number.isInteger(value)) {
+        return false;
       }
-      if (disposed || activeController !== controller) {
-        return;
+      next.fade = clampInteger(value, MIN_FADE, MAX_FADE);
+      return true;
+    }
+    case 'acrylic': {
+      if (typeof value !== 'boolean') {
+        return false;
       }
-      activeController = null;
-      const appearance = adoptAppearance(next);
-      emit({
-        loaded: true,
-        mode: next.mode,
-        image: null,
-        engine: null,
-        ...appearance,
-        phase: 'idle',
-        error: null,
-        notice: 'cleared',
-      });
-    } catch (error) {
-      if (disposed || activeController !== controller || error.name === 'AbortError') {
-        return;
-      }
-      activeController = null;
-      emit({ phase: 'idle', error: errorKey(error, 'clearFailed'), notice: null });
+      next.acrylic = value;
+      return true;
+    }
+    default: {
+      return false;
     }
   }
+}
 
-  async function followDesktop() {
-    if (disposed || isBusyPhase(snapshot.phase) || !snapshot.loaded) {
-      return;
-    }
-    if (activeController !== null) {
-      activeController.abort();
-    }
-    const controller = new AbortController();
-    activeController = controller;
-    emit({ phase: 'following', error: null, notice: null });
-    try {
-      const payload = await requestJson(DESKTOP_PATH, { method: 'PUT', signal: controller.signal });
-      const next = parsePayload(payload);
-      if (next.mode !== DESKTOP_MODE) {
-        const error = new Error('Desktop follow response was malformed');
-        error.code = BAD_RESPONSE;
-        throw error;
-      }
-      if (disposed || activeController !== controller) {
-        return;
-      }
-      activeController = null;
-      const appearance = adoptAppearance(next);
-      emit({
-        loaded: true,
-        mode: next.mode,
-        image: next.image,
-        engine: next.engine,
-        ...appearance,
-        phase: 'idle',
-        error: null,
-        notice: next.image === null ? null : 'following',
-      });
-    } catch (error) {
-      if (disposed || activeController !== controller || error.name === 'AbortError') {
-        return;
-      }
-      activeController = null;
-      emit({ phase: 'idle', error: errorKey(error, 'followFailed'), notice: null });
-    }
+function adjustAppearance(state, field, value) {
+  if (state.disposed) {
+    return;
   }
-
-  async function unfollowDesktop() {
-    if (
-      disposed ||
-      isBusyPhase(snapshot.phase) ||
-      !snapshot.loaded ||
-      snapshot.mode !== DESKTOP_MODE
-    ) {
-      return;
-    }
-    if (activeController !== null) {
-      activeController.abort();
-    }
-    const controller = new AbortController();
-    activeController = controller;
-    emit({ phase: 'unfollowing', error: null, notice: null });
-    try {
-      const payload = await requestJson(DESKTOP_PATH, {
-        method: 'DELETE',
-        signal: controller.signal,
-      });
-      const next = parsePayload(payload);
-      if (next.mode === DESKTOP_MODE) {
-        const error = new Error('Desktop stop response was malformed');
-        error.code = BAD_RESPONSE;
-        throw error;
-      }
-      if (disposed || activeController !== controller) {
-        return;
-      }
-      activeController = null;
-      const appearance = adoptAppearance(next);
-      emit({
-        loaded: true,
-        mode: next.mode,
-        image: next.image,
-        engine: next.engine,
-        ...appearance,
-        phase: 'idle',
-        error: null,
-        notice: null,
-      });
-    } catch (error) {
-      if (disposed || activeController !== controller || error.name === 'AbortError') {
-        return;
-      }
-      activeController = null;
-      emit({ phase: 'idle', error: errorKey(error, 'unfollowFailed'), notice: null });
-    }
+  const base =
+    state.desiredAppearance === null ? pickAppearance(state.snapshot) : state.desiredAppearance;
+  const next = { ...base };
+  if (!applyAppearanceField(next, field, value)) {
+    return;
   }
-
-  async function followWallpaperEngine() {
-    if (disposed || isBusyPhase(snapshot.phase) || !snapshot.loaded) {
-      return;
-    }
-    if (activeController !== null) {
-      activeController.abort();
-    }
-    const controller = new AbortController();
-    activeController = controller;
-    emit({ phase: 'following', error: null, notice: null });
-    try {
-      const payload = await requestJson(WALLPAPER_ENGINE_PATH, {
-        method: 'PUT',
-        signal: controller.signal,
-      });
-      const next = parsePayload(payload);
-      if (next.mode !== WALLPAPER_ENGINE_MODE) {
-        const error = new Error('Wallpaper Engine follow response was malformed');
-        error.code = BAD_RESPONSE;
-        throw error;
-      }
-      if (disposed || activeController !== controller) {
-        return;
-      }
-      activeController = null;
-      const appearance = adoptAppearance(next);
-      emit({
-        loaded: true,
-        mode: next.mode,
-        image: next.image,
-        engine: next.engine,
-        ...appearance,
-        phase: 'idle',
-        error: null,
-        notice: next.image === null ? null : 'wpeFollowing',
-      });
-    } catch (error) {
-      if (disposed || activeController !== controller || error.name === 'AbortError') {
-        return;
-      }
-      activeController = null;
-      emit({ phase: 'idle', error: errorKey(error, 'wpeFollowFailed'), notice: null });
-    }
+  if (state.desiredAppearance === null && appearanceEquals(next, state.snapshot)) {
+    return;
   }
-
-  async function unfollowWallpaperEngine() {
-    if (
-      disposed ||
-      isBusyPhase(snapshot.phase) ||
-      !snapshot.loaded ||
-      snapshot.mode !== WALLPAPER_ENGINE_MODE
-    ) {
-      return;
-    }
-    if (activeController !== null) {
-      activeController.abort();
-    }
-    const controller = new AbortController();
-    activeController = controller;
-    emit({ phase: 'unfollowing', error: null, notice: null });
-    try {
-      const payload = await requestJson(WALLPAPER_ENGINE_PATH, {
-        method: 'DELETE',
-        signal: controller.signal,
-      });
-      const next = parsePayload(payload);
-      if (next.mode === WALLPAPER_ENGINE_MODE) {
-        const error = new Error('Wallpaper Engine stop response was malformed');
-        error.code = BAD_RESPONSE;
-        throw error;
-      }
-      if (disposed || activeController !== controller) {
-        return;
-      }
-      activeController = null;
-      const appearance = adoptAppearance(next);
-      emit({
-        loaded: true,
-        mode: next.mode,
-        image: next.image,
-        engine: next.engine,
-        ...appearance,
-        phase: 'idle',
-        error: null,
-        notice: null,
-      });
-    } catch (error) {
-      if (disposed || activeController !== controller || error.name === 'AbortError') {
-        return;
-      }
-      activeController = null;
-      emit({ phase: 'idle', error: errorKey(error, 'wpeUnfollowFailed'), notice: null });
-    }
+  state.desiredAppearance = next;
+  if (state.appearanceTimer !== null) {
+    clearTimeout(state.appearanceTimer);
   }
+  state.appearanceTimer = setTimeout(() => {
+    state.appearanceTimer = null;
+    void flushAppearance(state);
+  }, 180);
+  emit(state, { ...next, error: null, notice: null });
+}
 
-  async function refreshDesktop() {
-    const followingSnapshot =
-      snapshot.mode === DESKTOP_MODE || snapshot.mode === WALLPAPER_ENGINE_MODE;
-    if (disposed || !followingSnapshot || snapshot.phase !== 'idle' || activeController !== null) {
-      return;
-    }
-    const controller = new AbortController();
-    activeController = controller;
-    try {
-      const payload = await requestJson(STATE_PATH, { signal: controller.signal });
-      if (disposed || activeController !== controller) {
-        return;
-      }
-      const next = parsePayload(payload);
-      activeController = null;
-      const appearance = adoptAppearance(next);
-      if (
-        next.mode !== snapshot.mode ||
-        (next.image && next.image.version) !== (snapshot.image && snapshot.image.version) ||
-        JSON.stringify(next.engine) !== JSON.stringify(snapshot.engine) ||
-        !appearanceEquals(appearance, snapshot)
-      ) {
-        emit({
-          loaded: true,
-          mode: next.mode,
-          image: next.image,
-          engine: next.engine,
-          ...appearance,
-        });
-      }
-    } catch {
-      if (activeController === controller) {
-        activeController = null;
-      }
-    }
+function subscribe(state, listener) {
+  state.listeners.add(listener);
+  return () => {
+    state.listeners.delete(listener);
+  };
+}
+
+function dismissTransient(state) {
+  if (state.snapshot.error === null && state.snapshot.notice === null) {
+    return;
   }
+  emit(state, { error: null, notice: null });
+}
 
-  async function flushAppearance() {
-    if (disposed || desiredAppearance === null || appearanceSaving) {
-      return;
-    }
-    const value = { ...desiredAppearance };
-    appearanceSaving = true;
-    try {
-      const payload = await requestJson(APPEARANCE_PATH, {
-        method: 'PUT',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(value),
-      });
-      if (disposed) {
-        return;
-      }
-      const saved = normalizeAppearance(payload);
-      lastSavedAppearance = saved;
-      if (desiredAppearance !== null && appearanceEquals(desiredAppearance, value)) {
-        desiredAppearance = null;
-        if (!appearanceEquals(saved, snapshot)) {
-          emit({ ...saved });
-        }
-      }
-    } catch {
-      if (disposed) {
-        return;
-      }
-      if (desiredAppearance !== null && appearanceEquals(desiredAppearance, value)) {
-        desiredAppearance = null;
-        emit({ ...lastSavedAppearance, error: 'appearanceSaveFailed', notice: null });
-      }
-    } finally {
-      appearanceSaving = false;
-      if (!disposed && desiredAppearance !== null && appearanceTimer === null) {
-        appearanceTimer = setTimeout(() => {
-          appearanceTimer = null;
-          void flushAppearance();
-        }, 120);
-      }
-    }
+function normalizedEngineStatus(status) {
+  if (!status || typeof status !== 'object') {
+    return null;
   }
-
-  function adjustAppearance(field, value) {
-    if (disposed) {
-      return;
-    }
-    const next = { ...(desiredAppearance === null ? pickAppearance(snapshot) : desiredAppearance) };
-    switch (field) {
-      case 'opacity': {
-        if (!Number.isInteger(value)) {
-          return;
-        }
-        next.opacity = Math.max(MIN_OPACITY, Math.min(MAX_OPACITY, value));
-
-        break;
-      }
-      case 'fade': {
-        if (!Number.isInteger(value)) {
-          return;
-        }
-        next.fade = Math.max(MIN_FADE, Math.min(MAX_FADE, value));
-
-        break;
-      }
-      case 'acrylic': {
-        if (typeof value !== 'boolean') {
-          return;
-        }
-        next.acrylic = value;
-
-        break;
-      }
-      default: {
-        return;
-      }
-    }
-    if (desiredAppearance === null && appearanceEquals(next, snapshot)) {
-      return;
-    }
-    desiredAppearance = next;
-    if (appearanceTimer !== null) {
-      clearTimeout(appearanceTimer);
-    }
-    appearanceTimer = setTimeout(() => {
-      appearanceTimer = null;
-      void flushAppearance();
-    }, 180);
-    emit({ ...next, error: null, notice: null });
-  }
-
-  function subscribe(listener) {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  }
-
-  function getSnapshot() {
-    return snapshot;
-  }
-
-  function dismissTransient() {
-    if (snapshot.error === null && snapshot.notice === null) {
-      return;
-    }
-    emit({ error: null, notice: null });
-  }
-
-  function reportEngineStatus(status) {
-    if (disposed) {
-      return;
-    }
-    const next =
-      status && typeof status === 'object'
-        ? {
-            state: String(status.state || 'idle'),
-            message: typeof status.message === 'string' ? status.message.slice(0, 400) : '',
-          }
-        : null;
-    if (JSON.stringify(next) === JSON.stringify(snapshot.engineStatus)) {
-      return;
-    }
-    emit({ engineStatus: next });
-  }
-
-  function dispose() {
-    disposed = true;
-    if (activeController !== null) {
-      activeController.abort();
-    }
-    activeController = null;
-    if (appearanceTimer !== null) {
-      clearTimeout(appearanceTimer);
-    }
-    appearanceTimer = null;
-    desiredAppearance = null;
-    listeners.clear();
-  }
-
   return {
-    load,
-    save,
-    clear,
-    followDesktop,
-    unfollowDesktop,
-    followWallpaperEngine,
-    unfollowWallpaperEngine,
-    refreshDesktop,
-    adjustAppearance,
-    subscribe,
-    getSnapshot,
-    dismissTransient,
-    reportEngineStatus,
-    dispose,
+    state: String(status.state || 'idle'),
+    message: typeof status.message === 'string' ? status.message.slice(0, 400) : '',
+  };
+}
+
+function reportEngineStatus(state, status) {
+  if (state.disposed) {
+    return;
+  }
+  const next = normalizedEngineStatus(status);
+  if (JSON.stringify(next) === JSON.stringify(state.snapshot.engineStatus)) {
+    return;
+  }
+  emit(state, { engineStatus: next });
+}
+
+function disposeStore(state) {
+  state.disposed = true;
+  if (state.activeController !== null) {
+    state.activeController.abort();
+  }
+  state.activeController = null;
+  if (state.appearanceTimer !== null) {
+    clearTimeout(state.appearanceTimer);
+  }
+  state.appearanceTimer = null;
+  state.desiredAppearance = null;
+  state.listeners.clear();
+}
+
+/**
+ * Client-side source of truth for the wallpaper mode, appearance, and transient UI state.
+ * @returns {object} Store API with actions, snapshot access, and subscriptions.
+ */
+export function createStore() {
+  const state = createStoreState();
+  return {
+    load: () => loadStore(state),
+    save: (file) => saveImage(state, file),
+    clear: () => clearImage(state),
+    followDesktop: () => followDesktopMode(state),
+    unfollowDesktop: () => unfollowDesktopMode(state),
+    followWallpaperEngine: () => followWallpaperEngineMode(state),
+    unfollowWallpaperEngine: () => unfollowWallpaperEngineMode(state),
+    refreshDesktop: () => refreshDesktop(state),
+    adjustAppearance: (field, value) => adjustAppearance(state, field, value),
+    subscribe: (listener) => subscribe(state, listener),
+    getSnapshot: () => state.snapshot,
+    dismissTransient: () => dismissTransient(state),
+    reportEngineStatus: (status) => reportEngineStatus(state, status),
+    dispose: () => disposeStore(state),
   };
 }

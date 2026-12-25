@@ -8,9 +8,133 @@ import { createLiveVisual } from './visual/liveVisual.js';
 import { createVisual } from './visual/staticVisual.js';
 
 const WALLPAPER_ENGINE_MODE = 'wallpaper-engine';
+const TRANSPARENT_PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
 
 function eventSourceConstructor(globalWindow) {
   return globalWindow.EventSource;
+}
+
+function hasLiveEngine(current) {
+  return (
+    current.mode === WALLPAPER_ENGINE_MODE &&
+    current.engine !== null &&
+    current.engine.live === true
+  );
+}
+
+function fallbackImage(current, live) {
+  if (current.image) {
+    return current.image;
+  }
+  if (live && current.engine.previewUrl) {
+    return { url: current.engine.previewUrl };
+  }
+  return null;
+}
+
+function visibleImage(current, live) {
+  const fallback = fallbackImage(current, live);
+  if (fallback) {
+    return fallback;
+  }
+  return live ? { url: TRANSPARENT_PIXEL } : null;
+}
+
+function syncVisualState(store, visual, liveVisual) {
+  const current = store.getSnapshot();
+  if (!current.loaded) {
+    return;
+  }
+  const live = hasLiveEngine(current);
+  visual.setAppearance(visibleImage(current, live), current);
+  liveVisual.show(current.mode === WALLPAPER_ENGINE_MODE ? current.engine : null);
+}
+
+function mountWallpaperEffects(ctx, store, visual, liveVisual) {
+  const offStore = store.subscribe(() => syncVisualState(store, visual, liveVisual));
+  const offTheme = ctx.on('theme/change', () => {
+    visual.refresh();
+    liveVisual.refresh();
+  });
+  return () => {
+    offTheme();
+    offStore();
+    liveVisual.dispose();
+    visual.dispose();
+    store.dispose();
+  };
+}
+
+function shouldListenForUpdates(current) {
+  return current.loaded && (current.mode === 'desktop' || current.mode === WALLPAPER_ENGINE_MODE);
+}
+
+function createDesktopSync(store) {
+  let source = null;
+  let closed = false;
+  const EventSourceClass = eventSourceConstructor(window);
+  const closeSource = () => {
+    if (source !== null) {
+      source.close();
+      source = null;
+    }
+  };
+  const syncSource = () => {
+    if (closed) {
+      return;
+    }
+    const current = store.getSnapshot();
+    const shouldListen = shouldListenForUpdates(current);
+    if (shouldListen && source === null && EventSourceClass !== undefined) {
+      try {
+        source = new EventSourceClass(EVENTS_PATH);
+        source.addEventListener('update', () => {
+          void store.refreshDesktop();
+        });
+      } catch {
+        source = null;
+      }
+    } else if (!shouldListen) {
+      closeSource();
+    }
+  };
+  const offStore = store.subscribe(syncSource);
+  const timer = setInterval(() => {
+    void store.refreshDesktop();
+  }, DESKTOP_POLL_MS);
+  syncSource();
+  return () => {
+    closed = true;
+    offStore();
+    clearInterval(timer);
+    closeSource();
+  };
+}
+
+function registerSlots(ctx, store, t) {
+  ctx.slots.inject('settings.section', () =>
+    ctx.slots.register(
+      {
+        name: 'settings.section',
+        id: 'background-skin',
+        order: 5,
+        label: () => t('nav'),
+        locale: NS,
+        inject: () => ({ store }),
+      },
+      BackgroundSection,
+    ),
+  );
+  ctx.slots.inject('settings.section.icon', () =>
+    ctx.slots.register(
+      {
+        name: 'settings.section.icon',
+        id: 'background-skin',
+        order: 5,
+      },
+      BackgroundIcon,
+    ),
+  );
 }
 
 /** Client plugin API returned from the DSH loader factory. */
@@ -26,109 +150,11 @@ export function apply(ctx) {
   const liveVisual = createLiveVisual((status) => {
     store.reportEngineStatus(status);
   });
-
-  ctx.effect(() => {
-    const offStore = store.subscribe(() => {
-      const current = store.getSnapshot();
-      if (!current.loaded) {
-        return;
-      }
-      const live =
-        current.mode === WALLPAPER_ENGINE_MODE &&
-        current.engine !== null &&
-        current.engine.live === true;
-      const fallback =
-        current.image ||
-        (live && current.engine.previewUrl ? { url: current.engine.previewUrl } : null);
-      visual.setAppearance(
-        fallback ||
-          (live
-            ? { url: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==' }
-            : null),
-        current,
-      );
-      liveVisual.show(current.mode === WALLPAPER_ENGINE_MODE ? current.engine : null);
-    });
-    const offTheme = ctx.on('theme/change', () => {
-      visual.refresh();
-      liveVisual.refresh();
-    });
-    return () => {
-      offTheme();
-      offStore();
-      liveVisual.dispose();
-      visual.dispose();
-      store.dispose();
-    };
-  }, 'background-skin: wallpaper');
-
-  ctx.effect(() => {
-    let source = null;
-    let closed = false;
-    const EventSourceClass = eventSourceConstructor(window);
-    const closeSource = () => {
-      if (source !== null) {
-        source.close();
-        source = null;
-      }
-    };
-    const syncSource = () => {
-      if (closed) {
-        return;
-      }
-      const current = store.getSnapshot();
-      const shouldListen =
-        current.loaded && (current.mode === 'desktop' || current.mode === WALLPAPER_ENGINE_MODE);
-      if (shouldListen && source === null && EventSourceClass !== undefined) {
-        try {
-          source = new EventSourceClass(EVENTS_PATH);
-          source.addEventListener('update', () => {
-            void store.refreshDesktop();
-          });
-        } catch {
-          source = null;
-        }
-      } else if (!shouldListen) {
-        closeSource();
-      }
-    };
-    const offStore = store.subscribe(syncSource);
-    const timer = setInterval(() => {
-      void store.refreshDesktop();
-    }, DESKTOP_POLL_MS);
-    syncSource();
-    return () => {
-      closed = true;
-      offStore();
-      clearInterval(timer);
-      closeSource();
-    };
-  }, 'background-skin: desktop wallpaper sync');
-
-  ctx.slots.inject('settings.section', () =>
-    ctx.slots.register(
-      {
-        name: 'settings.section',
-        id: 'background-skin',
-        order: 5,
-        label: () => t('nav'),
-        locale: NS,
-        inject: () => ({ store }),
-      },
-      BackgroundSection,
-    ),
+  ctx.effect(
+    () => mountWallpaperEffects(ctx, store, visual, liveVisual),
+    'background-skin: wallpaper',
   );
-
-  ctx.slots.inject('settings.section.icon', () =>
-    ctx.slots.register(
-      {
-        name: 'settings.section.icon',
-        id: 'background-skin',
-        order: 5,
-      },
-      BackgroundIcon,
-    ),
-  );
-
+  ctx.effect(() => createDesktopSync(store), 'background-skin: desktop wallpaper sync');
+  registerSlots(ctx, store, t);
   void store.load();
 }

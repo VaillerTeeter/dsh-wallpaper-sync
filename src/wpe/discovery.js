@@ -21,6 +21,13 @@ const DISCOVERY_TTL_MS = 30_000;
 
 let discoveryCache = null;
 
+function registryValuePattern(value) {
+  if (value === 'SteamPath') {
+    return /steampath\s+reg_sz\s+(.+)/i;
+  }
+  return /installpath\s+reg_sz\s+(.+)/i;
+}
+
 async function steamFromRegistry(env) {
   if (process.platform !== 'win32') {
     return null;
@@ -38,7 +45,7 @@ async function steamFromRegistry(env) {
         windowsHide: true,
         timeout: 4000,
       });
-      const match = new RegExp(`${probe.value}\\s+REG_SZ\\s+(.+)`, 'i').exec(stdout);
+      const match = registryValuePattern(probe.value).exec(stdout);
       if (match && match[1]) {
         return path.normalize(match[1].trim());
       }
@@ -65,70 +72,103 @@ async function pathsFromLibraryFolders(vdfFile) {
   return out;
 }
 
-async function discoverUncached(env) {
-  const overrideInstall = env.DSH_WPE_INSTALL_DIR?.trim();
-  const overrideRoot = env.DSH_WPE_STEAM_ROOT?.trim();
-  const overrideWorkshop = envList(env.DSH_WPE_WORKSHOP_ROOTS || '');
-  const steamProbes = [];
-  if (overrideRoot) {
-    steamProbes.push(overrideRoot);
-  }
-  const fromRegistry = await steamFromRegistry(env);
-  if (fromRegistry) {
-    steamProbes.push(fromRegistry);
-  }
+function defaultSteamProbes() {
   if (process.platform === 'win32') {
-    steamProbes.push(
+    return [
       'C:\\Program Files (x86)\\Steam',
       'C:\\Program Files\\Steam',
       'D:\\SteamLibrary',
       'D:\\Steam',
       'E:\\SteamLibrary',
       'E:\\Steam',
-    );
-  } else if (process.platform === 'darwin') {
-    steamProbes.push(path.join(homedir(), 'Library', 'Application Support', 'Steam'));
+    ];
   }
+  if (process.platform === 'darwin') {
+    return [path.join(homedir(), 'Library', 'Application Support', 'Steam')];
+  }
+  return [];
+}
+
+function steamProbes(overrideRoot, fromRegistry) {
+  const probes = [];
+  if (overrideRoot) {
+    probes.push(overrideRoot);
+  }
+  if (fromRegistry) {
+    probes.push(fromRegistry);
+  }
+  probes.push(...defaultSteamProbes());
+  return probes;
+}
+
+async function steamLibraries(probes) {
   const libraries = [];
-  for (const probe of uniquePaths(steamProbes)) {
+  for (const probe of uniquePaths(probes)) {
     libraries.push(
       probe,
       ...(await pathsFromLibraryFolders(path.join(probe, 'steamapps', 'libraryfolders.vdf'))),
     );
   }
-  const libraryDirs = uniquePaths(libraries);
-  const workshopRoots = [];
+  return uniquePaths(libraries);
+}
+
+async function workshopRootsFrom(overrideWorkshop, libraryDirs) {
+  const roots = [];
   for (const dir of overrideWorkshop) {
     if (await isDirectory(dir)) {
-      workshopRoots.push(path.resolve(dir));
+      roots.push(path.resolve(dir));
     }
   }
-  if (workshopRoots.length === 0) {
+  if (roots.length === 0) {
     for (const library of libraryDirs) {
       const root = path.join(library, 'steamapps', 'workshop', 'content', WE_APP_ID);
       if (await isDirectory(root)) {
-        workshopRoots.push(root);
+        roots.push(root);
       }
     }
   }
-  let installDir = null;
-  const installCandidates = [];
+  return roots;
+}
+
+function installCandidates(overrideInstall, libraryDirs) {
+  const candidates = [];
   if (overrideInstall) {
-    installCandidates.push(overrideInstall);
+    candidates.push(overrideInstall);
   }
   for (const library of libraryDirs) {
-    installCandidates.push(path.join(library, 'steamapps', 'common', 'wallpaper_engine'));
+    candidates.push(path.join(library, 'steamapps', 'common', 'wallpaper_engine'));
   }
-  for (const candidate of uniquePaths(installCandidates)) {
-    if (
-      (await isFile(path.join(candidate, 'config.json'))) &&
-      ((await isDirectory(path.join(candidate, 'projects'))) ||
-        (await isFile(path.join(candidate, 'wallpaper64.exe'))))
-    ) {
-      installDir = candidate;
-      break;
+  return uniquePaths(candidates);
+}
+
+async function looksLikeInstallation(dir) {
+  const hasConfig = await isFile(path.join(dir, 'config.json'));
+  if (!hasConfig) {
+    return false;
+  }
+  return (
+    (await isDirectory(path.join(dir, 'projects'))) ||
+    (await isFile(path.join(dir, 'wallpaper64.exe')))
+  );
+}
+
+async function findInstallDir(overrideInstall, libraryDirs) {
+  for (const candidate of installCandidates(overrideInstall, libraryDirs)) {
+    if (await looksLikeInstallation(candidate)) {
+      return candidate;
     }
   }
+  return null;
+}
+
+async function discoverUncached(env) {
+  const overrideInstall = env.DSH_WPE_INSTALL_DIR?.trim();
+  const overrideRoot = env.DSH_WPE_STEAM_ROOT?.trim();
+  const overrideWorkshop = envList(env.DSH_WPE_WORKSHOP_ROOTS || '');
+  const fromRegistry = await steamFromRegistry(env);
+  const libraryDirs = await steamLibraries(steamProbes(overrideRoot, fromRegistry));
+  const workshopRoots = await workshopRootsFrom(overrideWorkshop, libraryDirs);
+  const installDir = await findInstallDir(overrideInstall, libraryDirs);
   return { installDir, libraryDirs, workshopRoots };
 }
 

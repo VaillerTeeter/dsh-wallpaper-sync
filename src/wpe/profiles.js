@@ -13,43 +13,63 @@ async function readConfig(installDir) {
   }
 }
 
-function chooseProfile(config, env) {
+function isProfileEntry(value) {
+  return (
+    Boolean(value) &&
+    typeof value === 'object' &&
+    Boolean(value.general) &&
+    typeof value.general === 'object'
+  );
+}
+
+function profileEntries(config) {
   if (!config || typeof config !== 'object') {
+    return [];
+  }
+  return Object.entries(config).filter(
+    ([name, value]) => name !== '?installdirectory' && isProfileEntry(value),
+  );
+}
+
+function findProfile(entries, requested) {
+  if (!requested) {
+    return null;
+  }
+  const wanted = requested.toLowerCase();
+  return entries.find(([name]) => name.toLowerCase() === wanted) ?? null;
+}
+
+function profileChoice(found) {
+  if (!found) {
     return { name: null, profile: null };
   }
-  const entries = Object.entries(config).filter(
-    ([name, value]) =>
-      name !== '?installdirectory' &&
-      value &&
-      typeof value === 'object' &&
-      value.general &&
-      typeof value.general === 'object',
-  );
+  return { name: found[0], profile: found[1] };
+}
+
+function envUserName(env) {
+  return env.USERNAME || env.USER || '';
+}
+
+function hasSelectedWallpapers(profile) {
+  const selected = profile.general.wallpaperconfig?.selectedwallpapers;
+  return Boolean(selected) && typeof selected === 'object';
+}
+
+function chooseProfile(config, env) {
+  const entries = profileEntries(config);
   if (entries.length === 0) {
     return { name: null, profile: null };
   }
-  const explicit = env.DSH_WPE_PROFILE?.trim();
+  const explicit = findProfile(entries, env.DSH_WPE_PROFILE?.trim());
   if (explicit) {
-    const found = entries.find(([name]) => name.toLowerCase() === explicit.toLowerCase());
-    if (found) {
-      return { name: found[0], profile: found[1] };
-    }
+    return profileChoice(explicit);
   }
-  const user = env.USERNAME || env.USER || '';
+  const user = findProfile(entries, envUserName(env));
   if (user) {
-    const found = entries.find(([name]) => name.toLowerCase() === user.toLowerCase());
-    if (found) {
-      return { name: found[0], profile: found[1] };
-    }
+    return profileChoice(user);
   }
-  const withWallpaper = entries.find(
-    ([, profile]) =>
-      profile.general.wallpaperconfig?.selectedwallpapers &&
-      typeof profile.general.wallpaperconfig.selectedwallpapers === 'object',
-  );
-  return withWallpaper
-    ? { name: withWallpaper[0], profile: withWallpaper[1] }
-    : { name: entries[0][0], profile: entries[0][1] };
+  const withWallpaper = entries.find(([, profile]) => hasSelectedWallpapers(profile));
+  return profileChoice(withWallpaper ?? entries[0]);
 }
 
 export async function readProfileAndSelection(discovery, env) {
@@ -75,7 +95,8 @@ export async function readProfileAndSelection(discovery, env) {
       return na - nb || a.localeCompare(b);
     });
     monitor = keys.find((key) => key.toLowerCase() === 'monitor0') || keys[0] || null;
-    const file = monitor ? selected[monitor]?.file : null;
+    const entry = monitor ? Object.entries(selected).find(([name]) => name === monitor)?.[1] : null;
+    const file = entry?.file ?? null;
     if (typeof file === 'string' && file.trim()) {
       selection = path.resolve(file.trim());
     }
@@ -103,21 +124,29 @@ function selectionId(selection) {
   return null;
 }
 
-export async function findProjectDir(discovery, selection) {
+function directCandidate(selection) {
+  const isManifest = path.basename(selection).toLowerCase() === 'project.json';
+  return isManifest || !path.extname(selection) ? selection : path.dirname(selection);
+}
+
+function idCandidates(discovery, id) {
   const candidates = [];
-  const direct =
-    path.basename(selection).toLowerCase() === 'project.json' || !path.extname(selection)
-      ? selection
-      : path.dirname(selection);
-  candidates.push(direct);
-  const id = selectionId(selection);
-  if (id && /^\d+$/.test(id)) {
+  if (/^\d+$/.test(id)) {
     for (const root of discovery.workshopRoots) {
       candidates.push(path.join(root, id));
     }
-  } else if (id && id.startsWith('local:') && discovery.installDir) {
+  } else if (id.startsWith('local:') && discovery.installDir) {
     const [, scope, name] = id.split(':');
     candidates.push(path.join(discovery.installDir, 'projects', scope, name));
+  }
+  return candidates;
+}
+
+export async function findProjectDir(discovery, selection) {
+  const id = selectionId(selection);
+  const candidates = [directCandidate(selection)];
+  if (id) {
+    candidates.push(...idCandidates(discovery, id));
   }
   for (const dir of uniquePaths(candidates)) {
     if (await isFile(path.join(dir, 'project.json'))) {

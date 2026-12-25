@@ -6,23 +6,27 @@ import { desktopImagePath } from '../../config.js';
 import { readDesktopMeta } from '../../storage/records.js';
 import { isOwner, sendJson, sendMethodNotAllowed } from '../respond.js';
 
+function isAllowedMethod(method) {
+  return method === 'GET' || method === 'HEAD';
+}
+
+function hasFreshVersion(req, meta) {
+  const requestedVersion = new URL(String(req.url), 'http://localhost').searchParams.get('v');
+  return requestedVersion === null || requestedVersion === meta.version;
+}
+
 export async function desktopImageHandler(req, res, peer) {
   if (!isOwner(peer)) {
     sendJson(res, 403, { code: 'forbidden' });
     return;
   }
-  if (req.method !== 'GET' && req.method !== 'HEAD') {
+  if (!isAllowedMethod(req.method)) {
     sendMethodNotAllowed(res, 'GET, HEAD');
     return;
   }
   try {
     const meta = await readDesktopMeta();
-    if (meta === null) {
-      sendJson(res, 404, { code: 'no-image' });
-      return;
-    }
-    const requestedVersion = new URL(String(req.url), 'http://localhost').searchParams.get('v');
-    if (requestedVersion !== null && requestedVersion !== meta.version) {
+    if (meta === null || !hasFreshVersion(req, meta)) {
       sendJson(res, 404, { code: 'no-image' });
       return;
     }
@@ -37,8 +41,7 @@ export async function desktopImageHandler(req, res, peer) {
       return;
     }
     await pipeline(createReadStream(desktopImagePath(meta)), res);
-  } catch (error) {
-    console.error('[background-skin] desktop image request failed:', error);
+  } catch {
     if (!res.headersSent) {
       sendJson(res, 500, { code: 'read-failed' });
     } else if (!res.writableEnded) {

@@ -20,8 +20,7 @@ export async function wallpaperEngineAssetsHandler(req, res, peer) {
       encodedRest = pathname.replace(/^\/+/, '');
     }
     await serveWallpaperEngineAsset(req, res, encodedRest);
-  } catch (error) {
-    console.error('[background-skin] wallpaper engine asset request failed:', error);
+  } catch {
     if (!res.headersSent) {
       sendJson(res, 500, { code: 'asset-failed' });
     } else if (!res.writableEnded) {

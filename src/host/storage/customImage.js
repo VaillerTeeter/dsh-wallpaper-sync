@@ -8,10 +8,11 @@ import { readMeta } from './records.js';
 
 /**
  * Save an already validated custom image and retire the previous snapshot.
- * @param root0
- * @param root0.body
- * @param root0.mime
- * @param root0.name
+ * @param {object} root0 - Validated upload fields.
+ * @param {Buffer} root0.body - Image bytes.
+ * @param {string} root0.mime - Detected image MIME type.
+ * @param {string} root0.name - Sanitized display filename.
+ * @returns {Promise<object>} Stored image metadata.
  */
 export async function saveCustomImage({ body, mime, name }) {
   const previous = await readMeta();
@@ -46,8 +47,8 @@ export async function removeAllBackgrounds() {
   let previous = null;
   try {
     previous = await readMeta();
-  } catch (error) {
-    console.error('[background-skin] could not inspect the custom image during reset:', error);
+  } catch {
+    // A missing or malformed previous record means there is no custom image to inspect.
   }
   await rm(statePath(), { force: true });
   if (previous !== null) {

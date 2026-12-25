@@ -41,4 +41,4 @@ if (result.status !== 0) {
 
 await writeFile(outfile, `${banner}\n${await readFile(outfile, 'utf8')}`, 'utf8');
 const info = await stat(outfile);
-console.log(`Built lib/client.js (${info.size} bytes) from src/client/.`);
+process.stdout.write(`Built lib/client.js (${info.size} bytes) from src/client/.\n`);

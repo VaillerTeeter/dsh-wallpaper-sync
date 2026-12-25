@@ -10,12 +10,12 @@ const PROJECT_MANIFEST = 'project.json';
 const IMAGE_EXT = /\.(jpe?g|png|webp|gif|bmp|avif)$/i;
 const VIDEO_EXT = /\.(mp4|webm|mkv|mov|avi|m4v)$/i;
 const WEB_EXT = /\.(x?html?|js)$/i;
-const ENTRY_EXT = {
-  scene: new Set(['.pkg', '.json']),
-  video: new Set(['.mp4', '.webm', '.mkv', '.mov', '.avi', '.m4v']),
-  web: new Set(['.html', '.htm', '.xhtml', '.js']),
-  image: new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.avif']),
-};
+const ENTRY_EXT = new Map([
+  ['scene', new Set(['.pkg', '.json'])],
+  ['video', new Set(['.mp4', '.webm', '.mkv', '.mov', '.avi', '.m4v'])],
+  ['web', new Set(['.html', '.htm', '.xhtml', '.js'])],
+  ['image', new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.avif'])],
+]);
 
 /** External (non-workshop) projects discovered by the inventory endpoint. */
 const externalProjects = new Map();
@@ -37,8 +37,20 @@ function inferKind(file) {
   return null;
 }
 
+function presetLimitReached(names) {
+  return names.length >= 2000;
+}
+
+function skipPresetEntry(entry, names) {
+  return presetLimitReached(names) || entry.name.startsWith('.') || entry.isSymbolicLink();
+}
+
+function relativeEntry(relative, name) {
+  return relative ? `${relative}/${name}` : name;
+}
+
 async function collectPresetImages(current, relative, depth, names) {
-  if (depth > 3 || names.length >= 2000) {
+  if (depth > 3 || presetLimitReached(names)) {
     return;
   }
   let entries;
@@ -50,10 +62,10 @@ async function collectPresetImages(current, relative, depth, names) {
   for (const entry of entries.sort((a, b) =>
     a.name.localeCompare(b.name, undefined, { numeric: true }),
   )) {
-    if (names.length >= 2000 || entry.name.startsWith('.') || entry.isSymbolicLink()) {
+    if (skipPresetEntry(entry, names)) {
       continue;
     }
-    const rel = relative ? `${relative}/${entry.name}` : entry.name;
+    const rel = relativeEntry(relative, entry.name);
     if (entry.isDirectory()) {
       await collectPresetImages(path.join(current, entry.name), rel, depth + 1, names);
     } else if (IMAGE_EXT.test(entry.name)) {
@@ -62,56 +74,172 @@ async function collectPresetImages(current, relative, depth, names) {
   }
 }
 
+async function existingRelativeFile(dir, declared) {
+  const safe = safeRelative(dir, declared);
+  if (safe && (await isFile(safe.absolute))) {
+    return safe.relative;
+  }
+  return null;
+}
+
+async function firstDirectoryImage(dir, custom) {
+  if (!custom) {
+    return null;
+  }
+  const safeDir = safeRelative(dir, custom);
+  if (!safeDir || !(await isDirectory(safeDir.absolute))) {
+    return null;
+  }
+  const names = [];
+  await collectPresetImages(safeDir.absolute, '', 0, names);
+  if (names.length === 0) {
+    return null;
+  }
+  const prefix = safeDir.relative === '.' ? '' : `${safeDir.relative}/`;
+  return `${prefix}${names[0]}`.replace(/^\.\/+/, '');
+}
+
 async function firstPresetImage(dir, preset) {
   if (!preset || typeof preset !== 'object') {
     return null;
   }
   const image = normalizeDeclaredFile(preset.image);
   if (image && IMAGE_EXT.test(image)) {
-    const safe = safeRelative(dir, image);
-    if (safe && (await isFile(safe.absolute))) {
-      return safe.relative;
+    const relative = await existingRelativeFile(dir, image);
+    if (relative) {
+      return relative;
     }
   }
-  const custom = normalizeDeclaredFile(preset.customdirectory);
-  if (custom) {
-    const safeDir = safeRelative(dir, custom);
-    if (safeDir && (await isDirectory(safeDir.absolute))) {
-      const names = [];
-      await collectPresetImages(safeDir.absolute, '', 0, names);
-      if (names.length > 0) {
-        const rel = (safeDir.relative === '.' ? '' : `${safeDir.relative}/`) + names[0];
-        return rel.replace(/^\.\/+/, '');
-      }
+  return firstDirectoryImage(dir, normalizeDeclaredFile(preset.customdirectory));
+}
+
+async function soleScenePackage(dir) {
+  try {
+    const entries = await readdir(dir);
+    const packages = entries.filter((name) => name.toLowerCase().endsWith('.pkg'));
+    return packages.length === 1 ? packages[0] : null;
+  } catch {
+    return null;
+  }
+}
+
+async function sceneMainFile(dir, declared) {
+  for (const candidate of [declared, 'scene.pkg', 'scene.json']) {
+    if (!candidate) {
+      continue;
     }
+    const relative = await existingRelativeFile(dir, candidate);
+    if (relative) {
+      return relative;
+    }
+  }
+  return soleScenePackage(dir);
+}
+
+function resolveMainFile(dir, type, declared) {
+  if (type === 'scene') {
+    return sceneMainFile(dir, declared);
+  }
+  return declared ? existingRelativeFile(dir, declared) : null;
+}
+
+const DECLARED_TYPES = new Set(['scene', 'video', 'web', 'image', 'application', 'preset']);
+
+function declaredTypeOf(manifest) {
+  return typeof manifest.type === 'string' ? manifest.type.trim().toLowerCase() : '';
+}
+
+function presetOf(manifest) {
+  return manifest.preset && typeof manifest.preset === 'object' ? manifest.preset : null;
+}
+
+async function inferProjectKind(dir, declaredType, declared, preset) {
+  if (DECLARED_TYPES.has(declaredType)) {
+    return { type: declaredType, renderType: declaredType, staticImage: null };
+  }
+  if (declared) {
+    const type = inferKind(declared) ?? 'unknown';
+    return { type, renderType: type, staticImage: null };
+  }
+  if (preset) {
+    const staticImage = await firstPresetImage(dir, preset);
+    return {
+      type: 'preset',
+      renderType: staticImage ? 'image' : 'preset',
+      staticImage,
+    };
+  }
+  return { type: 'unknown', renderType: 'unknown', staticImage: null };
+}
+
+function declaredFileAllowed(declaredType, renderType, declared) {
+  if (!declaredType) {
+    return true;
+  }
+  const allowed = ENTRY_EXT.get(renderType);
+  if (!allowed) {
+    return true;
+  }
+  return allowed.has(path.extname(declared).toLowerCase());
+}
+
+async function resolveProjectFile(dir, declaredType, declared, kind) {
+  if (kind.renderType === 'image' && kind.staticImage) {
+    return { file: kind.staticImage, available: true };
+  }
+  if (kind.type === 'preset' || kind.type === 'application') {
+    return { file: declared || null, available: false };
+  }
+  const declaredAllowed = declaredFileAllowed(declaredType, kind.renderType, declared);
+  const file = await resolveMainFile(dir, kind.renderType, declaredAllowed ? declared : null);
+  return { file, available: file !== null };
+}
+
+function resolvePreview(dir, raw) {
+  const previewRaw = normalizeDeclaredFile(raw);
+  if (!previewRaw) {
+    return null;
+  }
+  return existingRelativeFile(dir, previewRaw);
+}
+
+function workshopProjectId(dir, env) {
+  const workshopRoot = env.workshopRoots.find(
+    (root) => path.dirname(dir).toLowerCase() === root.toLowerCase(),
+  );
+  if (workshopRoot && /^\d+$/.test(path.basename(dir))) {
+    return path.basename(dir);
   }
   return null;
 }
 
-async function resolveMainFile(dir, type, declared) {
-  if (type === 'scene') {
-    for (const candidate of [declared, 'scene.pkg', 'scene.json']) {
-      if (!candidate) {
-        continue;
-      }
-      const safe = safeRelative(dir, candidate);
-      if (safe && (await isFile(safe.absolute))) {
-        return safe.relative;
-      }
-    }
-    try {
-      const entries = await readdir(dir);
-      const pkgs = entries.filter((name) => name.toLowerCase().endsWith('.pkg'));
-      if (pkgs.length === 1) {
-        return pkgs[0];
-      }
-    } catch {
-      /* unavailable */
-    }
+function localProjectId(dir, env) {
+  if (!env.installDir) {
     return null;
   }
-  const safe = declared ? safeRelative(dir, declared) : null;
-  return safe && (await isFile(safe.absolute)) ? safe.relative : null;
+  const projectsRoot = path.join(env.installDir, 'projects');
+  const relProject = path.relative(projectsRoot, dir);
+  const parts = relProject.split(path.sep);
+  if (parts.length !== 2) {
+    return null;
+  }
+  if (parts[0] !== 'defaultprojects' && parts[0] !== 'myprojects') {
+    return null;
+  }
+  if (!parts[1]) {
+    return null;
+  }
+  return `local:${parts[0]}:${parts[1]}`;
+}
+
+function externalProjectId(dir) {
+  const id = `external:${createHash('sha1').update(dir).digest('hex').slice(0, 16)}`;
+  externalProjects.set(id, dir);
+  return id;
+}
+
+function projectId(dir, env) {
+  return workshopProjectId(dir, env) ?? localProjectId(dir, env) ?? externalProjectId(dir);
 }
 
 export async function inspectProject(dir, source, env) {
@@ -119,87 +247,26 @@ export async function inspectProject(dir, source, env) {
   if (!manifest || typeof manifest !== 'object') {
     return null;
   }
-  const declaredType = typeof manifest.type === 'string' ? manifest.type.trim().toLowerCase() : '';
+  const declaredType = declaredTypeOf(manifest);
   const declared = normalizeDeclaredFile(manifest.file);
-  const preset = manifest.preset && typeof manifest.preset === 'object' ? manifest.preset : null;
+  const preset = presetOf(manifest);
   const category = !declaredType && !declared && preset ? 'preset' : 'wallpaper';
-  let type = null;
-  let renderType = null;
-  let staticImage = null;
-  if (
-    declaredType === 'scene' ||
-    declaredType === 'video' ||
-    declaredType === 'web' ||
-    declaredType === 'image' ||
-    declaredType === 'application' ||
-    declaredType === 'preset'
-  ) {
-    type = declaredType;
-    renderType = declaredType;
-  } else if (declared) {
-    type = inferKind(declared);
-    renderType = type;
-  } else if (preset) {
-    type = 'preset';
-    staticImage = await firstPresetImage(dir, preset);
-    renderType = staticImage ? 'image' : 'preset';
-  }
-  if (!type) {
-    type = 'unknown';
-  }
-  if (!renderType) {
-    renderType = type;
-  }
-  let file = null;
-  let available = false;
-  if (renderType === 'image' && staticImage) {
-    file = staticImage;
-    available = true;
-  } else if (type === 'preset' || type === 'application') {
-    file = declared || null;
-  } else {
-    const ext = path.extname(declared).toLowerCase();
-    const declaredAllowed =
-      !declaredType || !ENTRY_EXT[renderType] || ENTRY_EXT[renderType].has(ext);
-    file = await resolveMainFile(dir, renderType, declaredAllowed ? declared : null);
-    available = file !== null;
-  }
-  const previewRaw = normalizeDeclaredFile(manifest.preview);
-  const previewSafe = previewRaw ? safeRelative(dir, previewRaw) : null;
-  const preview = previewSafe && (await isFile(previewSafe.absolute)) ? previewSafe.relative : null;
-  let id;
-  const workshopRoot = env.workshopRoots.find(
-    (root) => path.dirname(dir).toLowerCase() === root.toLowerCase(),
-  );
-  if (workshopRoot && /^\d+$/.test(path.basename(dir))) {
-    id = path.basename(dir);
-  } else {
-    const projectsRoot = env.installDir ? path.join(env.installDir, 'projects') : null;
-    const relProject = projectsRoot ? path.relative(projectsRoot, dir) : '';
-    const parts = relProject.split(path.sep);
-    if (
-      parts.length === 2 &&
-      (parts[0] === 'defaultprojects' || parts[0] === 'myprojects') &&
-      parts[1]
-    ) {
-      id = `local:${parts[0]}:${parts[1]}`;
-    } else {
-      id = `external:${createHash('sha1').update(dir).digest('hex').slice(0, 16)}`;
-      externalProjects.set(id, dir);
-    }
-  }
+  const kind = await inferProjectKind(dir, declaredType, declared, preset);
+  const { file, available } = await resolveProjectFile(dir, declaredType, declared, kind);
+  const preview = await resolvePreview(dir, manifest.preview);
+  const id = projectId(dir, env);
   return {
     id,
     title:
       typeof manifest.title === 'string' && manifest.title ? manifest.title : path.basename(dir),
-    type,
+    type: kind.type,
     category,
-    renderType,
+    renderType: kind.renderType,
     declaredType: declaredType || null,
     file,
     preview,
     available,
-    staticImage,
+    staticImage: kind.staticImage,
     dir,
     manifest,
     dependency: typeof manifest.dependency === 'string' ? manifest.dependency : null,
@@ -234,39 +301,69 @@ export function publicEngine(project) {
   };
 }
 
-export async function resolveProjectById(id, discovery) {
-  if (/^\d+$/.test(id)) {
-    for (const root of discovery.workshopRoots) {
-      const dir = path.join(root, id);
-      if (await isFile(path.join(dir, PROJECT_MANIFEST))) {
-        return dir;
-      }
+async function workshopProjectDir(id, discovery) {
+  for (const root of discovery.workshopRoots) {
+    const dir = path.join(root, id);
+    if (await isFile(path.join(dir, PROJECT_MANIFEST))) {
+      return dir;
     }
+  }
+  return null;
+}
+
+function localIdParts(id) {
+  const parts = id.split(':');
+  if (parts.length !== 3) {
     return null;
   }
-  if (id.startsWith('local:') && discovery.installDir) {
-    const parts = id.split(':');
-    if (
-      parts.length === 3 &&
-      (parts[1] === 'defaultprojects' || parts[1] === 'myprojects') &&
-      parts[2] &&
-      !/[/\\]/.test(parts[2]) &&
-      parts[2] !== '..'
-    ) {
-      const dir = path.resolve(discovery.installDir, 'projects', parts[1], parts[2]);
-      const projectsRoot = path.resolve(discovery.installDir, 'projects');
-      if (
-        dir.startsWith(projectsRoot + path.sep) &&
-        (await isFile(path.join(dir, PROJECT_MANIFEST)))
-      ) {
-        return dir;
-      }
-    }
+  if (parts[1] !== 'defaultprojects' && parts[1] !== 'myprojects') {
     return null;
+  }
+  if (!parts[2] || /[/\\]/.test(parts[2]) || parts[2] === '..') {
+    return null;
+  }
+  return parts;
+}
+
+async function localProjectDir(id, discovery) {
+  if (!discovery.installDir) {
+    return null;
+  }
+  const parts = localIdParts(id);
+  if (!parts) {
+    return null;
+  }
+  const dir = path.resolve(discovery.installDir, 'projects', parts[1], parts[2]);
+  const projectsRoot = path.resolve(discovery.installDir, 'projects');
+  if (!dir.startsWith(projectsRoot + path.sep)) {
+    return null;
+  }
+  if (!(await isFile(path.join(dir, PROJECT_MANIFEST)))) {
+    return null;
+  }
+  return dir;
+}
+
+async function externalProjectDir(id) {
+  const dir = externalProjects.get(id);
+  if (!dir) {
+    return null;
+  }
+  if (!(await isFile(path.join(dir, PROJECT_MANIFEST)))) {
+    return null;
+  }
+  return dir;
+}
+
+export function resolveProjectById(id, discovery) {
+  if (/^\d+$/.test(id)) {
+    return workshopProjectDir(id, discovery);
+  }
+  if (id.startsWith('local:')) {
+    return localProjectDir(id, discovery);
   }
   if (id.startsWith('external:')) {
-    const dir = externalProjects.get(id);
-    return dir && (await isFile(path.join(dir, PROJECT_MANIFEST))) ? dir : null;
+    return externalProjectDir(id);
   }
   return null;
 }
