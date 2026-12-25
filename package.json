@@ -1,7 +1,6 @@
 {
   "name": "dsh-wallpaper-sync",
   "version": "1.8.6",
-  "private": true,
   "description": "Set a background image for DSH, follow the Windows desktop, or live-render the active Wallpaper Engine scene, video, web wallpaper, or preset picture.",
   "license": "GPL-3.0-only",
   "repository": {
