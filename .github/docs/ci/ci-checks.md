@@ -215,6 +215,7 @@ ESLint、Prettier 均为严格校验；当前源码即使存在风格或复杂�
 - body 前必须有空行，body 每行最长 **100** 字符
 - footer 前必须有空行，footer 每行最长 **100** 字符
 - 不忽略 `Initial commit:` 等任何历史格式，不为现有提交放宽规则
+- Dependabot 自动生成的提交（作者 `dependabot[bot]`）跳过 Commitlint：其自动正文中的链接可能超过 100 字符且分支不可修改；人工提交仍严格检查
 
 ## CSpell 拼写检查说明
 
