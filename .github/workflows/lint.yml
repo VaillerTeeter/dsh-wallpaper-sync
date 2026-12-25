@@ -218,6 +218,7 @@ jobs:
 
       - name: Run Semgrep SAST
         run: |
+          # Allow Dependabot-managed Action tags such as actions/checkout@v7.
           semgrep \
             --config .lintrc/security/.semgrep.yml \
             --config p/owasp-top-ten \
@@ -226,6 +227,7 @@ jobs:
             --config p/r2c-security-audit \
             --config p/jwt \
             --config p/xss \
+            --exclude-rule yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag \
             --error \
             --exclude "vendor/" \
             --exclude ".lintrc/" \
