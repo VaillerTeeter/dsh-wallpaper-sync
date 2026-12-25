@@ -30,6 +30,7 @@ export async function desktopImageHandler(req, res, peer) {
       sendJson(res, 404, { code: 'no-image' });
       return;
     }
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- reads metadata-derived path confined to plugin storage
     const info = await stat(desktopImagePath(meta));
     res.statusCode = 200;
     res.setHeader('content-type', meta.mime);
@@ -40,6 +41,7 @@ export async function desktopImageHandler(req, res, peer) {
       res.end();
       return;
     }
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- streams metadata-derived path confined to plugin storage
     await pipeline(createReadStream(desktopImagePath(meta)), res);
   } catch {
     if (!res.headersSent) {

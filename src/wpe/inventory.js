@@ -25,6 +25,7 @@ async function projectRoots(discovery) {
 async function projectsInRoot(entry, discovery, env) {
   let children;
   try {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- lists projects under a discovered WPE installation or workshop root
     children = await readdir(entry.root, { withFileTypes: true });
   } catch {
     return [];

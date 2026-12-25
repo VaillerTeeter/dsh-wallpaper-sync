@@ -14,6 +14,7 @@ import { writeAtomic } from './atomic.js';
 
 async function loadAppearanceSource() {
   try {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- reads the fixed appearance path under plugin storage
     return await readFile(appearancePath(), 'utf8');
   } catch (error) {
     if (error.code === 'ENOENT') {
@@ -68,6 +69,7 @@ export async function readAppearance() {
 }
 
 export async function writeAppearance(appearance) {
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- creates the plugin-owned storage directory under DSH_HOME
   await mkdir(storageDirectory(), { recursive: true });
   await writeAtomic(
     appearancePath(),

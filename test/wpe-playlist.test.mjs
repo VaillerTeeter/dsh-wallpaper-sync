@@ -48,6 +48,7 @@ async function createFixture(t) {
   const install = path.join(tmp, 'wallpaper_engine');
   const workshop = path.join(tmp, 'workshop', 'content', '431960');
   // Discovery only accepts an install directory that also looks like WPE.
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- creates a fixture under the per-test mkdtemp directory
   await mkdir(path.join(install, 'projects', 'defaultprojects'), { recursive: true });
   for (const [id, title] of [
     ['10001', 'Alpha'],
@@ -56,12 +57,15 @@ async function createFixture(t) {
     ['10004', 'Delta'],
   ]) {
     const dir = path.join(workshop, id);
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- creates a scenario directory under the per-test mkdtemp directory
     await mkdir(dir, { recursive: true });
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- writes a fixture project under the per-test mkdtemp directory
     await writeFile(
       path.join(dir, 'project.json'),
       JSON.stringify({ title, type: 'scene', file: 'scene.pkg' }),
       'utf8',
     );
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- writes a scene package fixture under the per-test mkdtemp directory
     await writeFile(path.join(dir, 'scene.pkg'), `scene-${id}`, 'utf8');
   }
   const project = (id) => path.join(workshop, id, 'project.json');
@@ -81,13 +85,19 @@ async function createFixture(t) {
     const config = {
       tester: { general: { wallpaperconfig: { selectedwallpapers: { [monitor]: { file } } } } },
     };
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- creates the config parent directory under the per-test mkdtemp directory
     await mkdir(path.dirname(configPath), { recursive: true });
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- writes config.json under the per-test mkdtemp directory
     await writeFile(configPath, JSON.stringify(config), 'utf8');
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- sets mtime on the config fixture under the per-test mkdtemp directory
     await utimes(configPath, when, when);
   };
   const writePlaylist = async (when, monitors) => {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- creates the playlist parent directory under the per-test mkdtemp directory
     await mkdir(path.dirname(playlistPath), { recursive: true });
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- writes playliststate.bin under the per-test mkdtemp directory
     await writeFile(playlistPath, encodePlaylistState(monitors));
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- sets mtime on the playlist fixture under the per-test mkdtemp directory
     await utimes(playlistPath, when, when);
   };
   const active = () => getActiveWallpaper({ env, force: true });
@@ -205,6 +215,7 @@ test('multi-monitor playlist state follows the config monitor and unusable state
   assert.equal(monitorOne.monitor, 'Monitor1');
 
   // An unsupported state file is ignored and the config.json pick is used.
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- writes a scenario config under the per-test mkdtemp directory
   await writeFile(
     playlistPath,
     encodePlaylistState([{ monitor: 'Monitor1', current: wpePath('10004') }], 'PLPV9999'),

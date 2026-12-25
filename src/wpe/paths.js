@@ -3,6 +3,7 @@ import path from 'node:path';
 
 export async function isFile(file) {
   try {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- probes a trusted WPE discovery candidate for file existence
     const info = await stat(file);
     return info.isFile();
   } catch {
@@ -12,6 +13,7 @@ export async function isFile(file) {
 
 export async function isDirectory(file) {
   try {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- probes a trusted WPE discovery candidate for directory existence
     const info = await stat(file);
     return info.isDirectory();
   } catch {
@@ -21,6 +23,7 @@ export async function isDirectory(file) {
 
 export async function readJson(file) {
   try {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- reads a project manifest from a verified WPE project root
     return JSON.parse(await readFile(file, 'utf8'));
   } catch {
     return null;

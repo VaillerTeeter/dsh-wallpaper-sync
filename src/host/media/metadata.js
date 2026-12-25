@@ -102,6 +102,7 @@ export function normalizeDesktopMeta(value) {
 export async function readStoredMeta(metaFile, resolveImage, maxBytes, parseMeta) {
   let source;
   try {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- reads metadata path supplied by trusted storage helpers
     source = await readFile(metaFile, 'utf8');
   } catch (error) {
     if (error.code === 'ENOENT') {
@@ -121,6 +122,7 @@ export async function readStoredMeta(metaFile, resolveImage, maxBytes, parseMeta
   }
   let info;
   try {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- stats backing image path resolved from validated metadata
     info = await stat(resolveImage(meta));
   } catch (error) {
     if (error.code === 'ENOENT') {

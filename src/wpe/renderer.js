@@ -20,6 +20,7 @@ export async function serveWebWallGl(req, res, fileName = 'webwallgl.global.min.
   }
   try {
     if (vendorCache === null) {
+      // eslint-disable-next-line security/detect-non-literal-fs-filename -- reads the fixed vendor filename after exact filename allowlisting
       vendorCache = await readFile(path.join(VENDOR_DIR, fileName));
     }
     res.writeHead(200, {

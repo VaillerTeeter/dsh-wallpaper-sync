@@ -149,6 +149,7 @@ async function verifyUpload(harness) {
   assert.equal(uploaded.body.image.bytes, PNG.length);
   assert.match(uploaded.body.image.version, /^[\da-z-]{8,80}$/);
   const firstVersion = uploaded.body.image.version;
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- reads the per-test temporary DSH_HOME storage fixture
   const stored = await readdir(harness.storage);
   assert.ok(stored.includes('state.json'));
   assert.ok(stored.includes(`wallpaper-${firstVersion}.png`));
@@ -206,7 +207,9 @@ async function verifyDesktopFollow(harness, firstVersion) {
     'Themes',
     'TranscodedWallpaper',
   );
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- creates a directory under the per-test temporary APPDATA fixture
   await mkdir(path.dirname(source), { recursive: true });
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- writes a wallpaper fixture under the per-test temporary APPDATA directory
   await writeFile(source, PNG);
   const following = await harness.json('/api/background-skin/desktop', { method: 'PUT' });
   assert.equal(following.status, 200);
@@ -220,6 +223,7 @@ async function verifyDesktopFollow(harness, firstVersion) {
   const desktopImage = await fetch(harness.base + following.body.image.url);
   assert.equal(desktopImage.status, 200);
   assert.deepEqual(Buffer.from(await desktopImage.arrayBuffer()), PNG);
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- reads the per-test temporary DSH_HOME storage fixture
   const stored = await readdir(harness.storage);
   assert.ok(stored.includes('preference.json'));
   assert.ok(stored.includes('desktop.json'));
@@ -246,8 +250,10 @@ async function verifyReset(harness) {
   assert.equal(reset.body.opacity, 55);
   assert.equal(reset.body.fade, 25);
   assert.equal(reset.body.acrylic, false);
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- reads the per-test temporary DSH_HOME storage fixture
   assert.deepEqual(await readdir(harness.storage), ['appearance.json']);
   const appearance = JSON.parse(
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- reads the appearance fixture under the per-test temporary DSH_HOME
     await readFile(path.join(harness.storage, 'appearance.json'), 'utf8'),
   );
   assert.deepEqual(appearance, { schema: 2, opacity: 55, fade: 25, acrylic: false });

@@ -24,6 +24,7 @@ export async function saveCustomImage({ body, mime, name }) {
     name,
     updatedAt: new Date().toISOString(),
   };
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- creates the plugin-owned storage directory under DSH_HOME
   await mkdir(storageDirectory(), { recursive: true });
   const destination = imagePath(meta);
   await writeAtomic(destination, body);

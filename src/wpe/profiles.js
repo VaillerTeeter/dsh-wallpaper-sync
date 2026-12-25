@@ -6,6 +6,7 @@ import { isFile, uniquePaths } from './paths.js';
 async function readConfig(installDir) {
   const file = path.join(installDir, 'config.json');
   try {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- reads config.json from a discovered Wallpaper Engine install directory
     const [info, text] = await Promise.all([stat(file), readFile(file, 'utf8')]);
     return { config: JSON.parse(text), mtimeMs: info.mtimeMs };
   } catch {

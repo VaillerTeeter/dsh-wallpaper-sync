@@ -10,6 +10,7 @@ const WALLPAPER_ENGINE_MODE = 'wallpaper-engine';
 export async function readPreferenceMode() {
   let source;
   try {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- reads the fixed preference path under plugin storage
     source = await readFile(preferencePath(), 'utf8');
   } catch (error) {
     if (error.code === 'ENOENT') {
@@ -38,6 +39,7 @@ async function writePreferenceMode(mode) {
     await rm(preferencePath(), { force: true });
     return;
   }
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- creates the plugin-owned storage directory under DSH_HOME
   await mkdir(storageDirectory(), { recursive: true });
   await writeAtomic(preferencePath(), JSON.stringify({ schema: 1, mode }));
 }

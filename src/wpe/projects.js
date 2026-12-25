@@ -55,6 +55,7 @@ async function collectPresetImages(current, relative, depth, names) {
   }
   let entries;
   try {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- scans a preset directory validated against the project root
     entries = await readdir(current, { withFileTypes: true });
   } catch {
     return;
@@ -115,6 +116,7 @@ async function firstPresetImage(dir, preset) {
 
 async function soleScenePackage(dir) {
   try {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- lists files in a project directory resolved from a trusted WPE root
     const entries = await readdir(dir);
     const packages = entries.filter((name) => name.toLowerCase().endsWith('.pkg'));
     return packages.length === 1 ? packages[0] : null;

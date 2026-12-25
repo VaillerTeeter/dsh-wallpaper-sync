@@ -108,10 +108,12 @@ async function resolveAsset(encodedRest, env) {
   }
   const candidate = path.resolve(dir, ...relativeParts);
   try {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- realpath-validates the project root and candidate before serving
     const [realRoot, realTarget] = await Promise.all([realpath(dir), realpath(candidate)]);
     if (!realTarget.startsWith(realRoot + path.sep)) {
       return { error: [403, 'Forbidden'] };
     }
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- stats the realpath-verified asset inside the project root
     const info = await stat(realTarget);
     if (!info.isFile()) {
       return { error: [404, 'Not found'] };
@@ -176,6 +178,7 @@ function streamAsset(req, res, realTarget, info) {
     res.end();
     return;
   }
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- streams the realpath-verified asset inside the project root
   const stream = createReadStream(realTarget, { start: range.start, end: range.end });
   stream.on('error', () => {
     if (!res.destroyed) {

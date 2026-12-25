@@ -31,12 +31,15 @@ export async function writeAtomic(target, data) {
   const temporary = `${target}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`;
   let written = false;
   try {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- creates a sibling temporary file for the validated storage target
     await writeFile(temporary, data, { flag: 'wx' });
     written = true;
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- renames the validated target after writing its temporary sibling
     await rename(temporary, target);
   } catch (error) {
     if (written && (error.code === 'EPERM' || error.code === 'EACCES' || error.code === 'EEXIST')) {
       await rm(target, { force: true });
+      // eslint-disable-next-line security/detect-non-literal-fs-filename -- retries rename of the validated target after a Windows sharing error
       await rename(temporary, target);
     } else {
       throw error;

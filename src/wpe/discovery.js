@@ -59,6 +59,7 @@ async function steamFromRegistry(env) {
 async function pathsFromLibraryFolders(vdfFile) {
   let text;
   try {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- reads libraryfolders.vdf from a discovered Steam library root
     text = await readFile(vdfFile);
   } catch {
     return [];

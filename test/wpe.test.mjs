@@ -19,7 +19,9 @@ const CONTENT_TYPE = 'content-type';
 const testDir = path.dirname(fileURLToPath(import.meta.url));
 
 async function writeJson(file, value) {
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- creates fixture directories under the per-test mkdtemp root
   await mkdir(path.dirname(file), { recursive: true });
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- writes fixture JSON under the per-test mkdtemp root
   await writeFile(file, JSON.stringify(value), 'utf8');
 }
 
@@ -43,19 +45,23 @@ async function writeProjectFixtures(paths) {
     file: 'scene.pkg',
     preview: 'preview.jpg',
   });
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- writes the scene package fixture under the per-test mkdtemp root
   await writeFile(path.join(sceneDir, 'scene.pkg'), 'scene-pkg-bytes');
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- writes the scene preview fixture under the per-test mkdtemp root
   await writeFile(path.join(sceneDir, 'preview.jpg'), 'fake-preview-jpeg');
   await writeJson(path.join(videoDir, PROJECT_MANIFEST), {
     title: 'Test Video',
     type: 'video',
     file: 'wall.mp4',
   });
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- writes the video fixture under the per-test mkdtemp root
   await writeFile(path.join(videoDir, 'wall.mp4'), 'fake-mp4-bytes');
   await writeJson(path.join(webDir, PROJECT_MANIFEST), {
     title: 'Test Web',
     type: 'web',
     file: 'index.html',
   });
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- writes the web fixture under the per-test mkdtemp root
   await writeFile(path.join(webDir, 'index.html'), '<!doctype html><title>wall</title>');
   await writeJson(path.join(appDir, PROJECT_MANIFEST), {
     title: 'Test App',
@@ -67,7 +73,9 @@ async function writeProjectFixtures(paths) {
     preview: 'preview.png',
     preset: { image: 'art.png' },
   });
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- writes the preset image fixture under the per-test mkdtemp root
   await writeFile(path.join(presetDir, 'art.png'), 'fake-art-png');
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- writes the preset preview fixture under the per-test mkdtemp root
   await writeFile(path.join(presetDir, 'preview.png'), 'fake-preset-preview');
 }
 

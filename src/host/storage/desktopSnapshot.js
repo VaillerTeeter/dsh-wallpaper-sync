@@ -16,6 +16,7 @@ import { readDesktopMeta } from './records.js';
 
 async function optionalStat(file) {
   try {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- stats the trusted Windows desktop wallpaper source
     return await stat(file);
   } catch (error) {
     if (error.code === 'ENOENT') {
@@ -27,6 +28,7 @@ async function optionalStat(file) {
 
 async function optionalRead(file) {
   try {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- reads the trusted Windows desktop wallpaper source
     return await readFile(file);
   } catch (error) {
     if (error.code === 'ENOENT') {
@@ -110,6 +112,7 @@ async function persistSnapshot(existing, data, mime) {
     sourceMtimeMs: data.mtimeMs,
     sourceSize: data.size,
   };
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- creates the plugin-owned storage directory under DSH_HOME
   await mkdir(storageDirectory(), { recursive: true });
   const destination = desktopImagePath(meta);
   await writeAtomic(destination, data.bytes);
@@ -167,6 +170,7 @@ export async function removeDesktopSnapshot() {
   await rm(desktopMetaPath(), { force: true });
   let names;
   try {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- lists the plugin-owned storage directory during snapshot cleanup
     names = await readdir(storageDirectory());
   } catch (error) {
     if (error.code === 'ENOENT') {

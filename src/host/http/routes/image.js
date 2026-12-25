@@ -36,6 +36,7 @@ async function sendStoredImage(req, res) {
     sendJson(res, 404, { code: 'no-image' });
     return;
   }
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- stats metadata-derived path confined to plugin storage
   const info = await stat(imagePath(meta));
   res.statusCode = 200;
   res.setHeader('content-type', meta.mime);
@@ -46,6 +47,7 @@ async function sendStoredImage(req, res) {
     res.end();
     return;
   }
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- streams metadata-derived path confined to plugin storage
   await pipeline(createReadStream(imagePath(meta)), res);
 }
 

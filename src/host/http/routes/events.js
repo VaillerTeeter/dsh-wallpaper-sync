@@ -117,6 +117,7 @@ function watchDesktopSource(stream, sourceName) {
     return;
   }
   try {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- watches the trusted Windows desktop wallpaper directory
     stream.watcher = watch(path.dirname(source), { persistent: false }, (_event, filename) => {
       if (
         filename !== null &&
@@ -138,6 +139,7 @@ async function checkSource(stream, source) {
     return;
   }
   try {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- stats the trusted Windows desktop wallpaper source
     const info = await stat(source);
     if (info.mtimeMs !== stream.lastMtimeMs || info.size !== stream.lastSize) {
       const initialObservation = stream.lastMtimeMs === null && stream.lastSize === null;

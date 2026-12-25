@@ -125,6 +125,7 @@ function readMonitor(reader, section, monitors) {
 async function readState(file) {
   let info;
   try {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- stats playlist data under a discovered Wallpaper Engine installation
     info = await stat(file);
   } catch {
     return null;
@@ -134,6 +135,7 @@ async function readState(file) {
   }
   let bytes;
   try {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- reads playlist data under a discovered Wallpaper Engine installation
     bytes = await readFile(file);
   } catch {
     return null;
