@@ -65,7 +65,7 @@ function isSelection(value) {
     typeof value === 'string' &&
     value.length > 0 &&
     value.length <= 2048 &&
-    path.isAbsolute(value) &&
+    (path.isAbsolute(value) || path.win32.isAbsolute(value)) &&
     !/\p{Cc}/u.test(value)
   );
 }
