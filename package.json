@@ -64,7 +64,7 @@
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^19.6.0",
     "@ls-lint/ls-lint": "^2.3.2",
-    "@prantlf/jsonlint": "^16.1.0",
+    "@prantlf/jsonlint": "^17.0.1",
     "conventional-changelog-conventionalcommits": "^8.0.0",
     "cspell": "^8.17.1",
     "esbuild": "^0.28.2",
