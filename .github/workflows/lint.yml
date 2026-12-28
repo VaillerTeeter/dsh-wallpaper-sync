@@ -92,7 +92,7 @@ jobs:
           mapfile -t JS_FILES < <(find . \
             \( -name "*.js" -o -name "*.jsx" -o -name "*.mjs" -o -name "*.cjs" \) \
             ! -path "./.github/*" ! -path "./.lintrc/*" ! -path "./.git/*" ! -path "./node_modules/*" ! -path "./coverage/*" ! -path "./lib/*" ! -path "./vendor/*" ! -path "./test/.tmp-*" 2>/dev/null)
-          npx --no-install eslint --max-warnings 0 --config .lintrc/frontend/javascript/.eslintrc-js.json "${JS_FILES[@]}"
+          npx --no-install eslint --max-warnings 0 --config .lintrc/frontend/javascript/eslint.config.js "${JS_FILES[@]}"
 
   json-lint:
     name: JSON Lint
