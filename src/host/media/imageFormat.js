@@ -24,10 +24,10 @@ function isWebp(buffer) {
 }
 
 /**
- * Identify an accepted static image by its bytes, never by its filename.
- * @param {Buffer} buffer - Candidate image bytes.
- * @returns {string | null} Detected MIME type, or null when unsupported.
- */
+Identify an accepted static image by its bytes, never by its filename.
+@param {Buffer} buffer - Candidate image bytes.
+@returns {string | null} Detected MIME type, or null when unsupported.
+*/
 export function detectMime(buffer) {
   if (hasMagic(buffer, PNG_MAGIC)) {
     return PNG_MIME;
@@ -86,11 +86,11 @@ function isAnimatedWebp(buffer) {
 }
 
 /**
- * GIFs are rejected earlier; PNG and WebP need an animation chunk check.
- * @param {Buffer} buffer - Validated image bytes.
- * @param {string} mime - Detected image MIME type.
- * @returns {boolean} Whether the image contains animation markers.
- */
+GIFs are rejected earlier; PNG and WebP need an animation chunk check.
+@param {Buffer} buffer - Validated image bytes.
+@param {string} mime - Detected image MIME type.
+@returns {boolean} Whether the image contains animation markers.
+*/
 export function isAnimatedImage(buffer, mime) {
   if (mime === PNG_MIME) {
     return isAnimatedPng(buffer);
@@ -110,9 +110,10 @@ export function displayName(input, mime) {
   let undecorated = '';
   for (const character of base) {
     const code = character.codePointAt(0);
-    if (code >= 32 && code !== 127) {
-      undecorated += character;
+    if (code === 127 || code < 32) {
+      continue;
     }
+    undecorated += character;
   }
   const clean = undecorated.trim().slice(0, 160);
   return clean || fallback;

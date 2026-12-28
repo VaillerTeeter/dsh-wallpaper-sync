@@ -116,7 +116,7 @@
 
 ## JavaScript 代码检查说明
 
-`js-lint` 使用 Node.js 22，通过 `npm ci` 安装 `package.json` 中的 ESLint 9、Prettier 3 及配置引用的插件，对 `*.js / *.jsx / *.mjs / *.cjs` 执行两层检查。
+`js-lint` 使用 Node.js 22，通过 `npm ci` 安装 `package.json` 中的 ESLint 10、Prettier 3 及配置引用的插件，对 `*.js / *.jsx / *.mjs / *.cjs` 执行两层检查。
 
 - 排除：`.github/`、`.lintrc/`、`.git/`、`node_modules/`、`coverage/`、`lib/`、`vendor/`、`test/.tmp-*`
 - Prettier 仅检查格式；ESLint 以 `--max-warnings 0` 运行，任何 warning 或 error 都会失败
@@ -139,11 +139,11 @@
 
 ### ESLint
 
-配置：[eslint.config.js](../../../.lintrc/frontend/javascript/eslint.config.js)（ESLint 9 flat config）
+配置：[eslint.config.js](../../../.lintrc/frontend/javascript/eslint.config.js)（ESLint 10 flat config）
 
 - 语言选项：ES2022、ESM 模块并启用 JSX 解析（`ecmaFeatures.jsx: true`）；全局变量合并 `globals.es2022`、`globals.node`、`globals.browser`
-- 继承：`@eslint/js` 的 `recommended`、`eslint-plugin-import` 的 `flatConfigs.recommended`、`eslint-plugin-unicorn` 的 `flat/recommended`、`eslint-plugin-sonarjs` 的 `recommended`、`eslint-plugin-security` 的 `recommended`、`eslint-plugin-promise` 的 `flat/recommended`、`eslint-plugin-n` 的 `flat/recommended`、`eslint-plugin-jsdoc` 的 `flat/recommended`
-- 插件：`import`、`unicorn`、`sonarjs`、`security`、`promise`、`n`、`jsdoc`（均通过 flat config 原生加载）
+- 继承：`@eslint/js` 的 `recommended`、`eslint-plugin-import-x` 的 `flatConfigs.recommended`、`eslint-plugin-unicorn` 的 `recommended`、`eslint-plugin-sonarjs` 的 `recommended`、`eslint-plugin-security` 的 `recommended`、`eslint-plugin-promise` 的 `flat/recommended`、`eslint-plugin-n` 的 `flat/recommended`、`eslint-plugin-jsdoc` 的 `flat/recommended`
+- 插件：`import-x`、`unicorn`、`sonarjs`、`security`、`promise`、`n`、`jsdoc`（均通过 flat config 原生加载）
 
 主要严格规则：
 
@@ -154,7 +154,7 @@
 | 代码质量 | `no-param-reassign`、`no-shadow`、`no-use-before-define`、`require-await`、`eqeqeq`、`curly: all` 等 |
 | 规模限制 | `max-params: 5`、`max-lines: 500`、`max-lines-per-function: 60`、`max-depth: 3`、`max-nested-callbacks: 3` |
 | 复杂度 | `complexity: 10`、`sonarjs/cognitive-complexity` 推荐规则启用 |
-| 导入 | `import/order`（按字母排序并强制分组空行）、`import/no-cycle`、`import/no-duplicates`、`import/no-self-import` |
+| 导入 | `import-x/order`（按字母排序并强制分组空行）、`import-x/no-cycle`、`import-x/no-duplicates`、`import-x/no-self-import` |
 | 命名 | `unicorn/filename-case` 要求 `kebab-case` 或 `camelCase`；`camelcase` 要求属性也遵守 |
 
 ESLint、Prettier 均为严格校验；当前源码即使存在风格或复杂度问题也不会被配置豁免，需要按 CI 报错修正代码。

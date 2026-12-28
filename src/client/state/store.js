@@ -180,7 +180,7 @@ async function saveImage(state, file) {
     emit(state, { error: 'invalidType', notice: null });
     return;
   }
-  if (file.size <= 0) {
+  if (file.size === 0) {
     emit(state, { error: 'unsupported', notice: null });
     return;
   }
@@ -285,9 +285,9 @@ async function unfollowWallpaperEngineMode(state) {
 
 function shouldRefreshDesktop(state) {
   const { snapshot } = state;
-  const following = snapshot.mode === DESKTOP_MODE || snapshot.mode === WALLPAPER_ENGINE_MODE;
+  const isFollowing = snapshot.mode === DESKTOP_MODE || snapshot.mode === WALLPAPER_ENGINE_MODE;
   return (
-    !state.disposed && following && snapshot.phase === 'idle' && state.activeController === null
+    !state.disposed && isFollowing && snapshot.phase === 'idle' && state.activeController === null
   );
 }
 
@@ -402,14 +402,14 @@ function clampInteger(value, minimum, maximum) {
 function applyAppearanceField(next, field, value) {
   switch (field) {
     case 'opacity': {
-      if (!Number.isInteger(value)) {
+      if (!Number.isSafeInteger(value)) {
         return false;
       }
       next.opacity = clampInteger(value, MIN_OPACITY, MAX_OPACITY);
       return true;
     }
     case 'fade': {
-      if (!Number.isInteger(value)) {
+      if (!Number.isSafeInteger(value)) {
         return false;
       }
       next.fade = clampInteger(value, MIN_FADE, MAX_FADE);
@@ -502,9 +502,9 @@ function disposeStore(state) {
 }
 
 /**
- * Client-side source of truth for the wallpaper mode, appearance, and transient UI state.
- * @returns {object} Store API with actions, snapshot access, and subscriptions.
- */
+Client-side source of truth for the wallpaper mode, appearance, and transient UI state.
+@returns {object} Store API with actions, snapshot access, and subscriptions.
+*/
 export function createStore() {
   const state = createStoreState();
   return {

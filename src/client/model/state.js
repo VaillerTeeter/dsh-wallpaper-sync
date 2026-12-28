@@ -4,6 +4,7 @@ import { normalizeImage } from './image.js';
 
 const BUSY_PHASES = new Set(['saving', 'clearing', 'following', 'unfollowing']);
 const UNSUPPORTED_ERROR_CODES = new Set(['unsupported-format', 'empty-image', 'invalid-image']);
+const MODES = new Set(['desktop', 'wallpaper-engine', 'custom', 'none']);
 
 function parseImage(payload) {
   if (payload.image === null || payload.image === undefined) {
@@ -19,7 +20,7 @@ function parseImage(payload) {
 }
 
 function normalizeMode(mode, image) {
-  if (mode !== 'desktop' && mode !== 'wallpaper-engine' && mode !== 'custom' && mode !== 'none') {
+  if (!MODES.has(mode)) {
     return image === null ? 'none' : 'custom';
   }
   if (mode === 'none' && image !== null) {
@@ -29,10 +30,10 @@ function normalizeMode(mode, image) {
 }
 
 /**
- * Parse one state payload from /state or a mutation response.
- * @param {object} payload - Parsed state payload.
- * @returns {object} Normalized state fields.
- */
+Parse one state payload from /state or a mutation response.
+@param {object} payload - Parsed state payload.
+@returns {object} Normalized state fields.
+*/
 export function parsePayload(payload) {
   const image = parseImage(payload);
   const mode = normalizeMode(payload.mode, image);

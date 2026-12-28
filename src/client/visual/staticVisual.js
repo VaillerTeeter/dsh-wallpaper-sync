@@ -90,10 +90,9 @@ function wallpaperVisibility(sharpImage, baseOpacity) {
 }
 
 function barLayerOpacity(centerVisibility, otherVisibility) {
-  if (centerVisibility <= 0) {
-    return 0;
-  }
-  return Math.max(0, Math.min(1, 1 - otherVisibility / centerVisibility));
+  return centerVisibility <= 0
+    ? 0
+    : Math.max(0, Math.min(1, 1 - otherVisibility / centerVisibility));
 }
 
 function paintValues(appearance) {
@@ -220,10 +219,10 @@ function setVisualAppearance(ctx, state, image, appearance) {
 }
 
 /**
- * Paint the still-image/fallback background, tints, sharp layers, and theme tokens.
- * @param {object} ctx - Plugin context with theme and event hooks.
- * @returns {object} Static visual controller.
- */
+Paint the still-image/fallback background, tints, sharp layers, and theme tokens.
+@param {object} ctx - Plugin context with theme and event hooks.
+@returns {object} Static visual controller.
+*/
 export function createVisual(ctx) {
   const state = createState();
   return {

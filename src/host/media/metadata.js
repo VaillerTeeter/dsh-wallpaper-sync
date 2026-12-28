@@ -24,8 +24,8 @@ function hasValidBytes(bytes, maxBytes) {
   return Number.isSafeInteger(bytes) && bytes > 0 && bytes <= maxBytes;
 }
 
-function stringOr(value, fallback) {
-  return typeof value === 'string' ? value : fallback;
+function stringOr(value) {
+  return typeof value === 'string' ? value : '';
 }
 
 export function publicImage(meta, kind = 'custom') {
@@ -46,36 +46,28 @@ export function normalizeMeta(value, maxBytes = MAX_IMAGE_BYTES) {
     return null;
   }
   const { version, mime, name, bytes, updatedAt } = value;
-  if (!hasValidVersion(version)) {
-    return null;
-  }
-  if (!hasValidMime(mime)) {
-    return null;
-  }
-  if (!hasValidBytes(bytes, maxBytes)) {
+  const hasValidShape =
+    hasValidVersion(version) && hasValidMime(mime) && hasValidBytes(bytes, maxBytes);
+  if (!hasValidShape) {
     return null;
   }
   return {
     version,
     mime,
-    name: stringOr(name, '').slice(0, 160),
+    name: stringOr(name).slice(0, 160),
     bytes,
-    updatedAt: stringOr(updatedAt, ''),
+    updatedAt: stringOr(updatedAt),
   };
 }
 
 export function normalizeDesktopMeta(value) {
   const base = normalizeMeta(value, MAX_DESKTOP_BYTES);
-  if (base === null) {
-    return null;
-  }
-  if (typeof value.fingerprint !== 'string' || !FINGERPRINT_PATTERN.test(value.fingerprint)) {
-    return null;
-  }
-  if (typeof value.sourceMtimeMs !== 'number' || !Number.isFinite(value.sourceMtimeMs)) {
-    return null;
-  }
   if (
+    base === null ||
+    typeof value.fingerprint !== 'string' ||
+    !FINGERPRINT_PATTERN.test(value.fingerprint) ||
+    typeof value.sourceMtimeMs !== 'number' ||
+    !Number.isFinite(value.sourceMtimeMs) ||
     !Number.isSafeInteger(value.sourceSize) ||
     value.sourceSize <= 0 ||
     value.sourceSize > MAX_DESKTOP_BYTES
@@ -91,14 +83,14 @@ export function normalizeDesktopMeta(value) {
 }
 
 /**
- * Read metadata only when its backing image still exists and stays inside the
- * expected size. A missing/corrupt record behaves like an absent wallpaper.
- * @param {string} metaFile - Metadata JSON path.
- * @param {Function} resolveImage - Maps metadata to its backing image path.
- * @param {number} maxBytes - Maximum allowed image size.
- * @param {Function} parseMeta - Validates and normalizes parsed metadata.
- * @returns {Promise<object | null>} Stored metadata, or null when absent or invalid.
- */
+Read metadata only when its backing image still exists and stays inside the
+expected size. A missing/corrupt record behaves like an absent wallpaper.
+@param {string} metaFile - Metadata JSON path.
+@param {(meta: object) => string} resolveImage - Maps metadata to its backing image path.
+@param {number} maxBytes - Maximum allowed image size.
+@param {(meta: unknown, maxBytes: number) => object | null} parseMeta - Validates metadata.
+@returns {Promise<object | null>} Stored metadata, or null when absent or invalid.
+*/
 export async function readStoredMeta(metaFile, resolveImage, maxBytes, parseMeta) {
   let source;
   try {
@@ -130,8 +122,7 @@ export async function readStoredMeta(metaFile, resolveImage, maxBytes, parseMeta
     }
     throw error;
   }
-  if (!info.isFile() || info.size <= 0 || info.size > maxBytes) {
-    return null;
-  }
-  return { ...meta, bytes: info.size };
+  return !info.isFile() || info.size === 0 || info.size > maxBytes
+    ? null
+    : { ...meta, bytes: info.size };
 }

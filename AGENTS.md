@@ -103,7 +103,7 @@ dsh-wallpaper-sync/
 │  │  ├─ biome.json  # Strict Biome lint/format configuration and ignore rules.
 │  │  ├─ knip.json  # Knip configuration for unused files, dependencies, exports, and dead code.
 │  │  ├─ javascript/
-│  │  │  └─ eslint.config.js  # Strict ESLint 9 flat configuration for JavaScript sources and tests.
+│  │  │  └─ eslint.config.js  # Strict ESLint 10 flat configuration for JavaScript sources and tests.
 │  │  └─ prettier/
 │  │     └─ .prettierrc  # Prettier formatting configuration shared by JS, JSON, Markdown, and YAML.
 │  ├─ general/

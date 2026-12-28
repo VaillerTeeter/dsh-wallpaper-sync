@@ -5,7 +5,7 @@ export function BackgroundIcon({ size = 16 }) {
     'svg',
     {
       // The SVG namespace is a fixed identifier, not a network request.
-      // eslint-disable-next-line unicorn/prefer-https
+
       xmlns: 'http://www.w3.org/2000/svg',
       width: size,
       height: size,

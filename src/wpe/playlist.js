@@ -1,12 +1,12 @@
 /**
- * Read-only access to Wallpaper Engine's playlist rotation state.
- *
- * A manual wallpaper choice is written to `config.json`, but timer-driven
- * playlist rotation and the "next wallpaper" action are persisted in
- * `bin/playliststate.bin` instead. Reading only the JSON config therefore
- * leaves a follower on the last manually chosen wallpaper. This module decodes
- * the active entry from the binary state without modifying anything.
- */
+Read-only access to Wallpaper Engine's playlist rotation state.
+
+A manual wallpaper choice is written to `config.json`, but timer-driven
+playlist rotation and the "next wallpaper" action are persisted in
+`bin/playliststate.bin` instead. Reading only the JSON config therefore
+leaves a follower on the last manually chosen wallpaper. This module decodes
+the active entry from the binary state without modifying anything.
+*/
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -71,11 +71,11 @@ function isSelection(value) {
 }
 
 /**
- * Decode the active wallpaper per monitor from a PLPV0008 state file.
- * Returns null for any unknown magic, malformed input, or trailing data.
- * @param {Buffer} bytes raw contents of bin/playliststate.bin.
- * @returns {{ monitors: { monitor: string, selection: string }[] } | null} parsed state or null.
- */
+Decode the active wallpaper per monitor from a PLPV0008 state file.
+Returns null for any unknown magic, malformed input, or trailing data.
+@param {Buffer} bytes raw contents of bin/playliststate.bin.
+@returns {{ monitors: { monitor: string, selection: string }[] } | null} parsed state or null.
+*/
 export function parsePlaylistState(bytes) {
   if (!Buffer.isBuffer(bytes) || bytes.length < 20) {
     return null;
@@ -93,10 +93,7 @@ export function parsePlaylistState(bytes) {
     for (let sectionIndex = 0; sectionIndex < sections; sectionIndex++) {
       readSection(reader, monitors);
     }
-    if (reader.offset !== bytes.length) {
-      return null;
-    }
-    return { monitors };
+    return reader.offset === bytes.length ? { monitors } : null;
   } catch {
     return null;
   }
@@ -163,12 +160,12 @@ function selectMonitor(state, monitor) {
 }
 
 /**
- * Read the wallpaper Wallpaper Engine last activated through its playlist.
- * Returns null when the state file is absent, unsupported, or incomplete.
- * @param {string | null} installDir discovered Wallpaper Engine install directory.
- * @param {string | null} monitor config monitor key to prefer, such as Monitor0.
- * @returns {Promise<{ monitor: string, selection: string, mtimeMs: number } | null>} active playlist entry.
- */
+Read the wallpaper Wallpaper Engine last activated through its playlist.
+Returns null when the state file is absent, unsupported, or incomplete.
+@param {string | null} installDir discovered Wallpaper Engine install directory.
+@param {string | null} monitor config monitor key to prefer, such as Monitor0.
+@returns {Promise<{ monitor: string, selection: string, mtimeMs: number } | null>} active playlist entry.
+*/
 export async function readPlaylistState(installDir, monitor) {
   if (typeof installDir !== 'string' || installDir === '') {
     return null;

@@ -50,19 +50,17 @@ const MIME = new Map([
 
 function suffixRange(text, size) {
   const suffix = Number(text);
-  if (!Number.isSafeInteger(suffix) || suffix <= 0) {
-    return null;
-  }
-  return { start: Math.max(0, size - suffix), end: size - 1 };
+  return !Number.isSafeInteger(suffix) || suffix <= 0
+    ? null
+    : { start: Math.max(0, size - suffix), end: size - 1 };
 }
 
 function explicitRange(startText, endText, size) {
   const start = Number(startText);
   const end = endText === '' ? size - 1 : Number(endText);
-  if (!Number.isSafeInteger(start) || start >= size || !Number.isSafeInteger(end) || start > end) {
-    return null;
-  }
-  return { start, end: Math.min(end, size - 1) };
+  return !Number.isSafeInteger(start) || start >= size || !Number.isSafeInteger(end) || start > end
+    ? null
+    : { start, end: Math.min(end, size - 1) };
 }
 
 function parseByteRange(value, size) {
@@ -115,15 +113,11 @@ async function resolveAsset(encodedRest, env) {
     }
     // eslint-disable-next-line security/detect-non-literal-fs-filename -- stats the realpath-verified asset inside the project root
     const info = await stat(realTarget);
-    if (!info.isFile()) {
-      return { error: [404, 'Not found'] };
-    }
-    return { info, realTarget };
+    return info.isFile() ? { info, realTarget } : { error: [404, 'Not found'] };
   } catch (error) {
-    if (error && error.code === 'ENOENT') {
-      return { error: [404, 'Not found'] };
-    }
-    return { error: [500, 'Asset read failed'] };
+    return {
+      error: error && error.code === 'ENOENT' ? [404, 'Not found'] : [500, 'Asset read failed'],
+    };
   }
 }
 
@@ -139,7 +133,7 @@ function baseAssetHeaders(type) {
   // Workshop assets are executable third-party content. Even when opened
   // directly as a top-level same-origin URL (outside WebWallGL's iframe),
   // HTML and SVG must not receive the owner's DSH origin or APIs.
-  if (type.startsWith('text/html') || type === 'application/xhtml+xml') {
+  if (type === 'application/xhtml+xml' || type.startsWith('text/html')) {
     headers['content-security-policy'] = 'sandbox allow-scripts';
   } else if (type === 'image/svg+xml') {
     headers['content-security-policy'] = 'sandbox';
@@ -189,14 +183,14 @@ function streamAsset(req, res, realTarget, info) {
 }
 
 /**
- * Serve one file from a discovered WPE project. Paths are resolved through
- * realpath so a symlink cannot escape the project root. HTML/SVG get an extra
- * CSP sandbox because workshop assets are executable third-party content.
- * @param {object} req - Incoming HTTP request.
- * @param {object} res - Outgoing HTTP response.
- * @param {string} encodedRest - URL-encoded relative asset path.
- * @param {object} env - Environment variables used for WPE discovery.
- */
+Serve one file from a discovered WPE project. Paths are resolved through
+realpath so a symlink cannot escape the project root. HTML/SVG get an extra
+CSP sandbox because workshop assets are executable third-party content.
+@param {object} req - Incoming HTTP request.
+@param {object} res - Outgoing HTTP response.
+@param {string} encodedRest - URL-encoded relative asset path.
+@param {object} env - Environment variables used for WPE discovery.
+*/
 export async function serveWallpaperEngineAsset(req, res, encodedRest, env = process.env) {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.setHeader('allow', 'GET, HEAD');

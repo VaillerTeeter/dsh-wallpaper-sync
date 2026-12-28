@@ -105,8 +105,7 @@ async function createFixture(t) {
 }
 
 test('WPE playlist rotation, manual pick, and unrelated config rewrites keep the right wallpaper', async (t) => {
-  const fixture = await createFixture(t);
-  const { project, wpePath, writeConfig, writePlaylist, active } = fixture;
+  const { project, wpePath, writeConfig, writePlaylist, active } = await createFixture(t);
   const round = (id) => [
     { monitor: 'Monitor0', current: wpePath(id), pool: [wpePath('10003'), wpePath('10004')] },
   ];
@@ -192,7 +191,8 @@ test('playlist state parser reads the active entry per monitor and rejects malfo
   });
 
   assert.equal(parsePlaylistState(bytes.subarray(0, -1)), null);
-  assert.equal(parsePlaylistState(Buffer.concat([bytes, Buffer.from([0])])), null);
+  const withTrailingByte = Buffer.concat([bytes, Buffer.from([0])]);
+  assert.equal(parsePlaylistState(withTrailingByte), null);
   assert.equal(parsePlaylistState(Buffer.from('not a playlist state file')), null);
   assert.equal(
     parsePlaylistState(encodePlaylistState([{ monitor: 'Monitor0', current }], 'PLPV9999')),
@@ -202,8 +202,8 @@ test('playlist state parser reads the active entry per monitor and rejects malfo
 });
 
 test('multi-monitor playlist state follows the config monitor and unusable state falls back to config.json', async (t) => {
-  const fixture = await createFixture(t);
-  const { project, wpePath, writeConfig, writePlaylist, active, playlistPath } = fixture;
+  const { project, wpePath, writeConfig, writePlaylist, active, playlistPath } =
+    await createFixture(t);
 
   await writeConfig(project('10001'), at(100), 'Monitor1');
   await writePlaylist(at(200), [
@@ -232,8 +232,7 @@ test('multi-monitor playlist state follows the config monitor and unusable state
 });
 
 test('first observation trusts the more recently written source', async (t) => {
-  const fixture = await createFixture(t);
-  const { project, wpePath, writeConfig, writePlaylist, active } = fixture;
+  const { project, wpePath, writeConfig, writePlaylist, active } = await createFixture(t);
 
   await writePlaylist(at(200), [{ monitor: 'Monitor0', current: wpePath('10002'), pool: [] }]);
   await writeConfig(project('10001'), at(300));

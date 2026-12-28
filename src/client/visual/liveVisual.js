@@ -13,28 +13,32 @@ function rendererReady() {
 const refreshLiveVisual = () => null;
 
 function destroyProduct(state, value) {
-  if (value === null || typeof value !== 'object' || typeof value.destroy !== 'function') {
-    return;
-  }
-  if (state.destroyed.has(value)) {
+  if (
+    value === null ||
+    typeof value !== 'object' ||
+    typeof value.destroy !== 'function' ||
+    state.destroyed.has(value)
+  ) {
     return;
   }
   state.destroyed.add(value);
   try {
     value.destroy();
   } catch {
-    /* already torn down */
+    /*
+    already torn down
+    */
   }
 }
 
-function loadRenderer(state) {
+async function loadRenderer(state) {
   if (rendererReady()) {
-    return Promise.resolve(globalThis.WebWallGL);
+    return globalThis.WebWallGL;
   }
   if (state.rendererPromise !== null) {
     return state.rendererPromise;
   }
-  state.rendererPromise = new Promise((resolve, reject) => {
+  const promise = new Promise((resolve, reject) => {
     // An earlier plugin revision may have left a loaded or stalled script tag
     // (same module URL without the revision). Reusing such a tag means its load
     // event never fires again; always replace it.
@@ -54,7 +58,6 @@ function loadRenderer(state) {
       'error',
       () => {
         script.remove();
-        state.rendererPromise = null;
         reject(new Error('WebWallGL script failed to load'));
       },
       { once: true },
@@ -64,10 +67,15 @@ function loadRenderer(state) {
     script.dataset.dshBgskinWebwallgl = WALLPAPER_ENGINE_RENDERER_REVISION;
     document.head.append(script);
   });
-  state.rendererPromise.catch(() => {
-    state.rendererPromise = null;
-  });
-  return state.rendererPromise;
+  state.rendererPromise = promise;
+  try {
+    return await promise;
+  } catch (error) {
+    if (state.rendererPromise === promise) {
+      state.rendererPromise = null;
+    }
+    throw error;
+  }
 }
 
 function release(state, candidate) {
@@ -79,10 +87,12 @@ function release(state, candidate) {
     destroyProduct(state, candidate.instance);
     candidate.instance = null;
   }
-  if (candidate.layer !== null) {
-    candidate.layer.remove();
-    candidate.layer = null;
+  if (candidate.layer === null) {
+    return;
   }
+
+  candidate.layer.remove();
+  candidate.layer = null;
 }
 
 function cancelPending(state) {
@@ -112,7 +122,7 @@ function stopAll(state) {
 }
 
 function errorMessage(error) {
-  return error?.message ? String(error.message) : String(error);
+  return String(error?.message || error);
 }
 
 function handleMountError(state, engine, candidate, error) {
@@ -225,7 +235,7 @@ function showIdle(state) {
 }
 
 function show(state, engine) {
-  if (state.disposed || typeof document === 'undefined' || document.body === null) {
+  if (typeof document === 'undefined' || state.disposed || document.body === null) {
     return;
   }
   if (!isRenderableEngine(engine)) {
@@ -256,10 +266,10 @@ function show(state, engine) {
 }
 
 /**
- * Own the single live WPE layer; boot replacements invisibly and swap on first frame.
- * @param {Function} onStatus - Callback receiving live renderer state updates.
- * @returns {object} Live visual controller.
- */
+Own the single live WPE layer; boot replacements invisibly and swap on first frame.
+@param {(status: object) => void} onStatus - Callback receiving live renderer state updates.
+@returns {object} Live visual controller.
+*/
 export function createLiveVisual(onStatus = () => null) {
   // `active` is the live wallpaper the user can currently see. `pending` is
   // the next target booting invisibly. Keeping active alive while the new

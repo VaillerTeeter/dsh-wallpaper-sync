@@ -1,9 +1,9 @@
 /**
- * Host entry for the Background image bundle.
- *
- * Route paths and appearance constants remain re-exported for callers that
- * imported them from the old single-file entry.
- */
+Host entry for the Background image bundle.
+
+Route paths and appearance constants remain re-exported for callers that
+imported them from the old single-file entry.
+*/
 import { apply as applyPlugin, inject as pluginInject } from './host/plugin.js';
 import { appearanceApi } from './shared/appearance.js';
 import { API_PREFIX as apiPrefixValue, endpointApi } from './shared/endpoints.js';

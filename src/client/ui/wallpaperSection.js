@@ -50,15 +50,9 @@ function sourceNameFor(t, { followDesktop, followWallpaperEngine, engine, engine
     return t('desktopName');
   }
   if (followWallpaperEngine) {
-    if (engine && engineLabel) {
-      return `${engineLabel} · ${engine.title}`;
-    }
-    return t('wpeName');
+    return engine && engineLabel ? `${engineLabel} · ${engine.title}` : t('wpeName');
   }
-  if (image) {
-    return image.name || t('current');
-  }
-  return t('current');
+  return image ? image.name || t('current') : t('current');
 }
 
 function sourceHintFor(t, followDesktop, followWallpaperEngine, engine, engineStatus) {
@@ -80,10 +74,11 @@ function sourceHintFor(t, followDesktop, followWallpaperEngine, engine, engineSt
     }
     return t('wpeLiveHint');
   }
-  if (engine.renderType === 'image' || engine.type === 'preset' || engine.type === 'image') {
-    return t('wpePictureHint');
-  }
-  return t('wpeFallbackHint');
+  return t(
+    engine.renderType === 'image' || engine.type === 'preset' || engine.type === 'image'
+      ? 'wpePictureHint'
+      : 'wpeFallbackHint',
+  );
 }
 
 function isLiveWallpaper(followWallpaperEngine, engine, engineStatus) {
@@ -96,20 +91,20 @@ function isLiveWallpaper(followWallpaperEngine, engine, engineStatus) {
 }
 
 function deriveViewState(state) {
-  const followDesktop = state.mode === 'desktop';
-  const followWallpaperEngine = state.mode === 'wallpaper-engine';
+  const isFollowDesktop = state.mode === 'desktop';
+  const isFollowWallpaperEngine = state.mode === 'wallpaper-engine';
   const engine = state.engine || null;
   const engineStatus = state.engineStatus || { state: 'idle', message: '' };
   return {
-    followDesktop,
-    followWallpaperEngine,
-    following: followDesktop || followWallpaperEngine,
+    followDesktop: isFollowDesktop,
+    followWallpaperEngine: isFollowWallpaperEngine,
+    following: isFollowDesktop || isFollowWallpaperEngine,
     busy: isBusyPhase(state.phase),
     switching: state.phase === 'following' || state.phase === 'unfollowing',
     image: state.image,
     engine,
     engineStatus,
-    liveWallpaper: isLiveWallpaper(followWallpaperEngine, engine, engineStatus),
+    liveWallpaper: isLiveWallpaper(isFollowWallpaperEngine, engine, engineStatus),
     loading: state.phase === 'loading' && !state.loaded,
     loadFailed: state.phase === 'loadError',
   };
@@ -189,59 +184,48 @@ function errorContent(t, store) {
 }
 
 function switchRow({ t, titleKey, hint, checked, disabled, onToggle }) {
-  return h(
-    'div',
-    { className: FOLLOW_ROW_CLASS },
-    h(
-      'div',
-      { className: FOLLOW_TEXT_CLASS },
-      h('span', { className: FOLLOW_TITLE_CLASS }, t(titleKey)),
-      h('span', { className: FOLLOW_HINT_CLASS }, hint),
-    ),
-    h(
-      'button',
-      {
-        type: 'button',
-        role: 'switch',
-        'aria-checked': checked,
-        'aria-label': t(titleKey),
-        className: SWITCH_CLASS,
-        disabled,
-        onClick: onToggle,
-      },
-      h('span', { className: SWITCH_THUMB_CLASS }),
-    ),
+  const title = h('span', { className: FOLLOW_TITLE_CLASS }, t(titleKey));
+  const hintText = h('span', { className: FOLLOW_HINT_CLASS }, hint);
+  const text = h('div', { className: FOLLOW_TEXT_CLASS }, title, hintText);
+  const thumb = h('span', { className: SWITCH_THUMB_CLASS });
+  const toggle = h(
+    'button',
+    {
+      type: 'button',
+      role: 'switch',
+      'aria-checked': checked,
+      'aria-label': t(titleKey),
+      className: SWITCH_CLASS,
+      disabled,
+      onClick: onToggle,
+    },
+    thumb,
   );
+  return h('div', { className: FOLLOW_ROW_CLASS }, text, toggle);
 }
 
 function sliderRow({ t, titleKey, hint, value, minimum, maximum, busy, onChange }) {
-  return h(
-    'div',
-    { className: 'dsh-bgskin-sliderRow' },
-    h(
-      'div',
-      { className: 'dsh-bgskin-sliderHead' },
-      h('span', { className: 'dsh-bgskin-sliderTitle' }, t(titleKey)),
-      h('span', { className: 'dsh-bgskin-sliderValue' }, `${value}%`),
-    ),
-    h('input', {
-      type: 'range',
-      className: 'dsh-bgskin-slider',
-      min: minimum,
-      max: maximum,
-      step: 1,
-      value,
-      disabled: busy,
-      'aria-label': t(titleKey),
-      'aria-valuetext': `${value}%`,
-      onChange,
-    }),
-    h('span', { className: 'dsh-bgskin-sliderHint' }, hint),
-  );
+  const title = h('span', { className: 'dsh-bgskin-sliderTitle' }, t(titleKey));
+  const valueLabel = h('span', { className: 'dsh-bgskin-sliderValue' }, `${value}%`);
+  const head = h('div', { className: 'dsh-bgskin-sliderHead' }, title, valueLabel);
+  const input = h('input', {
+    type: 'range',
+    className: 'dsh-bgskin-slider',
+    min: minimum,
+    max: maximum,
+    step: 1,
+    value,
+    disabled: busy,
+    'aria-label': t(titleKey),
+    'aria-valuetext': `${value}%`,
+    onChange,
+  });
+  const hintText = h('span', { className: 'dsh-bgskin-sliderHint' }, hint);
+  return h('div', { className: 'dsh-bgskin-sliderRow' }, head, input, hintText);
 }
 
 function appearanceControls({ react, t, state, view, handlers }) {
-  const acrylicHint = view.liveWallpaper ? t('acrylicLiveHint') : t('acrylicHint');
+  const acrylicHint = t(view.liveWallpaper ? 'acrylicLiveHint' : 'acrylicHint');
   return h(
     react.Fragment,
     null,
@@ -266,7 +250,7 @@ function appearanceControls({ react, t, state, view, handlers }) {
     sliderRow({
       t,
       titleKey: 'fadeTitle',
-      hint: view.liveWallpaper ? t('fadeLiveHint') : t('fadeHint'),
+      hint: t(view.liveWallpaper ? 'fadeLiveHint' : 'fadeHint'),
       value: state.fade,
       minimum: MIN_FADE,
       maximum: MAX_FADE,
@@ -289,19 +273,17 @@ function previewSource(followWallpaperEngine, engine, image) {
 
 function previewBlock({ t, image, followWallpaperEngine, engine, emptyTitle, emptyHint }) {
   const previewSrc = previewSource(followWallpaperEngine, engine, image);
-  return h(
-    'div',
-    { className: 'dsh-bgskin-preview' },
-    image
-      ? h('img', { src: previewSrc, alt: t('previewAlt'), draggable: false })
-      : h(
-          'div',
-          { className: 'dsh-bgskin-empty' },
-          h('span', { className: 'dsh-bgskin-emptyIcon' }, h(BackgroundIcon, { size: 30 })),
-          h('div', { className: 'dsh-bgskin-emptyTitle' }, emptyTitle),
-          h('div', { className: 'dsh-bgskin-hint' }, emptyHint),
-        ),
-  );
+  const previewImage = h('img', {
+    src: previewSrc,
+    alt: t('previewAlt'),
+    draggable: false,
+  });
+  const icon = h(BackgroundIcon, { size: 30 });
+  const iconWrap = h('span', { className: 'dsh-bgskin-emptyIcon' }, icon);
+  const title = h('div', { className: 'dsh-bgskin-emptyTitle' }, emptyTitle);
+  const hint = h('div', { className: 'dsh-bgskin-hint' }, emptyHint);
+  const empty = h('div', { className: 'dsh-bgskin-empty' }, iconWrap, title, hint);
+  return h('div', { className: 'dsh-bgskin-preview' }, image ? previewImage : empty);
 }
 
 function infoBlock({ sourceName, sourceHint }) {
@@ -350,7 +332,7 @@ function settingsContent({ react, t, state, view, handlers, store }) {
   const { followDesktop, followWallpaperEngine, busy, switching, image, engine, engineStatus } =
     view;
   const primaryLabel = primaryActionLabel(t, state.phase, switching, image);
-  const resetLabel = state.phase === 'clearing' ? t('clearing') : t('reset');
+  const resetLabel = t(state.phase === 'clearing' ? 'clearing' : 'reset');
   const emptyTitle = emptyTitleFor(t, followDesktop, followWallpaperEngine);
   const emptyHint = emptyHintFor(t, followDesktop, followWallpaperEngine);
   const engineTypeKey = engine ? ENGINE_TYPE_KEYS[engine.type] : null;
