@@ -24,17 +24,14 @@ function parseAppearance(source) {
   } catch {
     return null;
   }
-  if (
-    parsed === null ||
+  return parsed === null ||
     typeof parsed !== 'object' ||
     Array.isArray(parsed) ||
     !isValidOpacity(parsed.opacity) ||
     !isValidFade(parsed.fade) ||
     typeof parsed.acrylic !== 'boolean'
-  ) {
-    return null;
-  }
-  return { opacity: parsed.opacity, fade: parsed.fade, acrylic: parsed.acrylic };
+    ? null
+    : { opacity: parsed.opacity, fade: parsed.fade, acrylic: parsed.acrylic };
 }
 
 function rejectInvalidAppearanceRequest(req, res, peer) {

@@ -76,8 +76,7 @@ function wallpaperEngineImage(engine, version, meta) {
 }
 
 async function wallpaperEngineState(appearance) {
-  const active = await getActiveWallpaper();
-  const { engine } = active;
+  const { engine } = await getActiveWallpaper();
   const version = engineImageVersion(engine);
   const meta = await ensureDesktopSnapshot();
   return {
@@ -109,9 +108,9 @@ async function customState(appearance) {
 }
 
 /**
- * Assemble the single JSON document the browser uses as its source of truth.
- * @returns {Promise<object>} Current wallpaper state for the client.
- */
+Assemble the single JSON document the browser uses as its source of truth.
+@returns {Promise<object>} Current wallpaper state for the client.
+*/
 export async function buildState() {
   const appearance = await readAppearance();
   const preferred = await readPreferenceMode();

@@ -4,9 +4,9 @@ import path from 'node:path';
 import { MIME_EXTENSIONS } from './media/imageFormat.js';
 
 /**
- * Files live under DSH's own data directory, never in the bundle directory.
- * @returns {string} Plugin storage directory path.
- */
+Files live under DSH's own data directory, never in the bundle directory.
+@returns {string} Plugin storage directory path.
+*/
 export function storageDirectory() {
   const home = process.env.DSH_HOME || path.join(homedir(), '.dsh');
   return path.join(home, 'storages', 'background-skin');
@@ -43,11 +43,11 @@ export function desktopImagePath(meta) {
 }
 
 /**
- * Windows stores what it currently paints as the desktop wallpaper here. The
- * same file updates when Windows or Wallpaper Engine changes the static
- * wallpaper, and needs no process or registry access.
- * @returns {string | null} Desktop wallpaper source path, or null off Windows.
- */
+Windows stores what it currently paints as the desktop wallpaper here. The
+same file updates when Windows or Wallpaper Engine changes the static
+wallpaper, and needs no process or registry access.
+@returns {string | null} Desktop wallpaper source path, or null off Windows.
+*/
 export function desktopSourcePath() {
   if (process.platform !== 'win32') {
     return null;

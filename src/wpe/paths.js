@@ -59,11 +59,11 @@ export function envList(value) {
 }
 
 /**
- * Resolve a declared project-relative path without allowing an escape.
- * @param {string} root - Project root directory.
- * @param {unknown} relative - Declared relative path.
- * @returns {{ absolute: string, relative: string } | null} Safe path pair, or null when invalid.
- */
+Resolve a declared project-relative path without allowing an escape.
+@param {string} root - Project root directory.
+@param {unknown} relative - Declared relative path.
+@returns {{ absolute: string, relative: string } | null} Safe path pair, or null when invalid.
+*/
 export function safeRelative(root, relative) {
   if (typeof relative !== 'string' || relative.trim() === '' || relative.includes('\0')) {
     return null;
@@ -71,10 +71,9 @@ export function safeRelative(root, relative) {
   const normalized = relative.replaceAll('\\', '/');
   const absolute = path.resolve(root, normalized);
   const relativeCheck = path.relative(root, absolute);
-  if (relativeCheck === '' || relativeCheck.startsWith('..') || path.isAbsolute(relativeCheck)) {
-    return null;
-  }
-  return { absolute, relative: normalized.replace(/^\.\/+/, '') };
+  return relativeCheck === '' || relativeCheck.startsWith('..') || path.isAbsolute(relativeCheck)
+    ? null
+    : { absolute, relative: normalized.replace(/^\.\/+/, '') };
 }
 
 export function normalizeDeclaredFile(file) {

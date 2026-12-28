@@ -89,10 +89,7 @@ export default [
       yoda: 'error',
 
       'no-shadow': 'error',
-      'no-unused-vars': [
-        'error',
-        { argsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' },
-      ],
+      'no-unused-vars': ['error', { argsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' }],
 
       camelcase: ['error', { properties: 'always' }],
       'new-cap': 'error',
@@ -104,23 +101,18 @@ export default [
 
       'max-params': ['error', 5],
       'max-lines': ['error', { max: 500, skipComments: true, skipBlankLines: true }],
-      'max-lines-per-function': [
-        'error',
-        { max: 60, skipComments: true, skipBlankLines: true },
-      ],
+      'max-lines-per-function': ['error', { max: 60, skipComments: true, skipBlankLines: true }],
       'max-depth': ['error', 3],
       'max-nested-callbacks': ['error', 3],
       complexity: ['error', 10],
 
       'unicorn/name-replacements': 'off',
       'unicorn/no-null': 'off',
-      'unicorn/filename-case': [
-        'error',
-        { cases: { kebabCase: true, camelCase: true } },
-      ],
+      'unicorn/filename-case': ['error', { cases: { kebabCase: true, camelCase: true } }],
       'unicorn/no-array-reduce': 'off',
       'unicorn/prefer-module': 'off',
 
+      'jsdoc/check-alignment': ['warn', { innerIndent: 0 }],
       'jsdoc/require-param-description': 'warn',
       'jsdoc/require-returns-description': 'warn',
       'jsdoc/require-jsdoc': 'off',

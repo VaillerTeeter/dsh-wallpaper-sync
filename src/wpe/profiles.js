@@ -24,12 +24,11 @@ function isProfileEntry(value) {
 }
 
 function profileEntries(config) {
-  if (!config || typeof config !== 'object') {
-    return [];
-  }
-  return Object.entries(config).filter(
-    ([name, value]) => name !== '?installdirectory' && isProfileEntry(value),
-  );
+  return config && typeof config === 'object'
+    ? Object.entries(config).filter(
+        ([name, value]) => name !== '?installdirectory' && isProfileEntry(value),
+      )
+    : [];
 }
 
 function findProfile(entries, requested) {
@@ -41,10 +40,7 @@ function findProfile(entries, requested) {
 }
 
 function profileChoice(found) {
-  if (!found) {
-    return { name: null, profile: null };
-  }
-  return { name: found[0], profile: found[1] };
+  return found ? { name: found[0], profile: found[1] } : { name: null, profile: null };
 }
 
 function envUsername(env) {
@@ -82,10 +78,7 @@ function trailingNumber(value) {
     }
     index -= 1;
   }
-  if (index === value.length) {
-    return Number.MAX_SAFE_INTEGER;
-  }
-  return Number(value.slice(index));
+  return index === value.length ? Number.MAX_SAFE_INTEGER : Number(value.slice(index));
 }
 
 function compareMonitorKeys(left, right) {
@@ -100,10 +93,7 @@ function pickMonitor(selected) {
 function resolveSelectedPath(selected, monitor) {
   const entry = Object.entries(selected).find(([name]) => name === monitor)?.[1];
   const file = entry?.file ?? null;
-  if (typeof file === 'string' && file.trim()) {
-    return path.resolve(file.trim());
-  }
-  return null;
+  return typeof file === 'string' && file.trim() ? path.resolve(file.trim()) : null;
 }
 
 function selectionMap(profile) {
@@ -148,10 +138,7 @@ function selectionId(selection) {
     return workshop[1];
   }
   const local = /\/projects\/(defaultprojects|myprojects)\/([^/]+)\//i.exec(normalized);
-  if (local) {
-    return `local:${local[1]}:${local[2]}`;
-  }
-  return null;
+  return local ? `local:${local[1]}:${local[2]}` : null;
 }
 
 function directCandidate(selection) {
@@ -166,7 +153,7 @@ function idCandidates(discovery, id) {
       candidates.push(path.join(root, id));
     }
   } else if (id.startsWith('local:') && discovery.installDir) {
-    const [, scope, name] = id.split(':');
+    const [, scope, name] = id.split(':', 3);
     candidates.push(path.join(discovery.installDir, 'projects', scope, name));
   }
   return candidates;

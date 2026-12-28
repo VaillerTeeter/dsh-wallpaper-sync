@@ -4,8 +4,8 @@ import {
   WALLPAPER_ENGINE_ASSETS_PATH,
 } from '../../shared/endpoints.js';
 
-function stringOr(value, fallback) {
-  return typeof value === 'string' ? value : fallback;
+function stringOr(value) {
+  return typeof value === 'string' ? value : '';
 }
 
 function hasValidVersion(raw) {
@@ -30,10 +30,10 @@ function byteCount(value) {
 }
 
 /**
- * Normalize the image descriptor returned by the Host; reject malformed versions.
- * @param {unknown} raw - Raw image descriptor from the Host.
- * @returns {object | null} Normalized image descriptor, or null when invalid.
- */
+Normalize the image descriptor returned by the Host; reject malformed versions.
+@param {unknown} raw - Raw image descriptor from the Host.
+@returns {object | null} Normalized image descriptor, or null when invalid.
+*/
 export function normalizeImage(raw) {
   if (!hasValidVersion(raw)) {
     return null;
@@ -43,8 +43,8 @@ export function normalizeImage(raw) {
   return {
     version: raw.version,
     url: direct ? raw.url : `${route}?v=${encodeURIComponent(raw.version)}`,
-    mime: stringOr(raw.mime, ''),
-    name: stringOr(raw.name, ''),
+    mime: stringOr(raw.mime),
+    name: stringOr(raw.name),
     bytes: byteCount(raw.bytes),
   };
 }

@@ -1,4 +1,5 @@
 import { buildState } from '../../state.js';
+import { ignoreFailure } from '../../storage/atomic.js';
 import { removeDesktopSnapshot } from '../../storage/desktopSnapshot.js';
 import { setFollowMode } from '../../storage/preferences.js';
 import { isOwner, sendJson, sendMethodNotAllowed } from '../respond.js';
@@ -7,7 +8,7 @@ function applyFollowMode(enqueue, mode, enabled) {
   return enqueue(async () => {
     await setFollowMode(mode, enabled);
     if (!enabled) {
-      await removeDesktopSnapshot().catch(() => null);
+      await ignoreFailure(removeDesktopSnapshot());
     }
     return buildState();
   });

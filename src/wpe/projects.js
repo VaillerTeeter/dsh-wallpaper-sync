@@ -17,7 +17,9 @@ const ENTRY_EXT = new Map([
   ['image', new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.avif'])],
 ]);
 
-/** External (non-workshop) projects discovered by the inventory endpoint. */
+/**
+External (non-workshop) projects discovered by the inventory endpoint.
+*/
 const externalProjects = new Map();
 
 function inferKind(file) {
@@ -37,12 +39,12 @@ function inferKind(file) {
   return null;
 }
 
-function presetLimitReached(names) {
+function isPresetLimitReached(names) {
   return names.length >= 2000;
 }
 
 function skipPresetEntry(entry, names) {
-  return presetLimitReached(names) || entry.name.startsWith('.') || entry.isSymbolicLink();
+  return isPresetLimitReached(names) || entry.name.startsWith('.') || entry.isSymbolicLink();
 }
 
 function relativeEntry(relative, name) {
@@ -50,7 +52,7 @@ function relativeEntry(relative, name) {
 }
 
 async function collectPresetImages(current, relative, depth, names) {
-  if (depth > 3 || presetLimitReached(names)) {
+  if (depth > 3 || isPresetLimitReached(names)) {
     return;
   }
   let entries;
@@ -60,9 +62,10 @@ async function collectPresetImages(current, relative, depth, names) {
   } catch {
     return;
   }
-  for (const entry of entries.toSorted((a, b) =>
+  const sortedEntries = entries.toSorted((a, b) =>
     a.name.localeCompare(b.name, undefined, { numeric: true }),
-  )) {
+  );
+  for (const entry of sortedEntries) {
     if (skipPresetEntry(entry, names)) {
       continue;
     }
@@ -77,10 +80,7 @@ async function collectPresetImages(current, relative, depth, names) {
 
 async function existingRelativeFile(dir, declared) {
   const safe = safeRelative(dir, declared);
-  if (safe && (await isFile(safe.absolute))) {
-    return safe.relative;
-  }
-  return null;
+  return safe && (await isFile(safe.absolute)) ? safe.relative : null;
 }
 
 async function firstDirectoryImage(dir, custom) {
@@ -88,10 +88,8 @@ async function firstDirectoryImage(dir, custom) {
     return null;
   }
   const safeDir = safeRelative(dir, custom);
-  if (!safeDir) {
-    return null;
-  }
-  if (!(await isDirectory(safeDir.absolute))) {
+  const hasSafeDirectory = Boolean(safeDir) && (await isDirectory(safeDir.absolute));
+  if (!hasSafeDirectory) {
     return null;
   }
   const names = [];
@@ -182,10 +180,7 @@ function declaredFileAllowed(declaredType, renderType, declared) {
     return true;
   }
   const allowed = ENTRY_EXT.get(renderType);
-  if (!allowed) {
-    return true;
-  }
-  return allowed.has(path.extname(declared).toLowerCase());
+  return allowed ? allowed.has(path.extname(declared).toLowerCase()) : true;
 }
 
 async function resolveProjectFile(dir, declaredType, declared, kind) {
@@ -202,20 +197,14 @@ async function resolveProjectFile(dir, declaredType, declared, kind) {
 
 function resolvePreview(dir, raw) {
   const previewRaw = normalizeDeclaredFile(raw);
-  if (!previewRaw) {
-    return null;
-  }
-  return existingRelativeFile(dir, previewRaw);
+  return previewRaw ? existingRelativeFile(dir, previewRaw) : null;
 }
 
 function workshopProjectId(dir, env) {
   const inWorkshop = env.workshopRoots.some(
     (root) => path.dirname(dir).toLowerCase() === root.toLowerCase(),
   );
-  if (inWorkshop && /^\d+$/.test(path.basename(dir))) {
-    return path.basename(dir);
-  }
-  return null;
+  return inWorkshop && /^\d+$/.test(path.basename(dir)) ? path.basename(dir) : null;
 }
 
 function localProjectId(dir, env) {
@@ -340,24 +329,14 @@ async function localProjectDir(id, discovery) {
   }
   const dir = path.resolve(discovery.installDir, 'projects', parts[1], parts[2]);
   const projectsRoot = path.resolve(discovery.installDir, 'projects');
-  if (!dir.startsWith(projectsRoot + path.sep)) {
-    return null;
-  }
-  if (!(await isFile(path.join(dir, PROJECT_MANIFEST)))) {
-    return null;
-  }
-  return dir;
+  return dir.startsWith(projectsRoot + path.sep) && (await isFile(path.join(dir, PROJECT_MANIFEST)))
+    ? dir
+    : null;
 }
 
 async function externalProjectDir(id) {
   const dir = externalProjects.get(id);
-  if (!dir) {
-    return null;
-  }
-  if (!(await isFile(path.join(dir, PROJECT_MANIFEST)))) {
-    return null;
-  }
-  return dir;
+  return dir && (await isFile(path.join(dir, PROJECT_MANIFEST))) ? dir : null;
 }
 
 export function resolveProjectById(id, discovery) {

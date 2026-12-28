@@ -48,8 +48,8 @@ function syncVisualState(store, visual, liveVisual) {
   if (!current.loaded) {
     return;
   }
-  const live = hasLiveEngine(current);
-  visual.setAppearance(visibleImage(current, live), current);
+  const isLive = hasLiveEngine(current);
+  visual.setAppearance(visibleImage(current, isLive), current);
   liveVisual.show(current.mode === WALLPAPER_ENGINE_MODE ? current.engine : null);
 }
 
@@ -74,16 +74,18 @@ function shouldListenForUpdates(current) {
 
 function createDesktopSync(store) {
   let source = null;
-  let closed = false;
+  let isClosed = false;
   const EventSourceClass = eventSourceConstructor(globalThis);
   const closeSource = () => {
-    if (source !== null) {
-      source.close();
-      source = null;
+    if (source === null) {
+      return;
     }
+
+    source.close();
+    source = null;
   };
   const syncSource = () => {
-    if (closed) {
+    if (isClosed) {
       return;
     }
     const current = store.getSnapshot();
@@ -107,7 +109,7 @@ function createDesktopSync(store) {
   }, DESKTOP_POLL_MS);
   syncSource();
   return () => {
-    closed = true;
+    isClosed = true;
     offStore();
     clearInterval(timer);
     closeSource();
@@ -140,7 +142,9 @@ function registerSlots(ctx, store, t) {
   );
 }
 
-/** Client plugin API returned from the DSH loader factory. */
+/**
+Client plugin API returned from the DSH loader factory.
+*/
 export const inject = ['slots', 'locale', 'theme'];
 
 export function apply(ctx) {

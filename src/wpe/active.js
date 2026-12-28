@@ -4,12 +4,12 @@ import { findProjectDir, readProfileAndSelection } from './profiles.js';
 import { inspectProject, publicEngine } from './projects.js';
 
 /**
- * Wallpaper Engine records manual picks in config.json and playlist rotation
- * (timer or "next wallpaper") in bin/playliststate.bin. Remember which source
- * changed last, so a later rewrite of the other file, still carrying its older
- * path, cannot take over again.
- */
-let lastSelection = null;
+Wallpaper Engine records manual picks in config.json and playlist rotation
+(timer or "next wallpaper") in bin/playliststate.bin. Remember which source
+changed last, so a later rewrite of the other file, still carrying its older
+path, cannot take over again.
+*/
+const selectionState = { last: null };
 
 function createSelection(key, config, playlist) {
   const state = {
@@ -42,15 +42,15 @@ function nextSource(previous, config, playlist) {
   if (config.selection === null) {
     return 'playlist';
   }
-  const configChanged = config.selection !== previous.configSelection;
-  const playlistChanged = playlist.selection !== previous.playlistSelection;
-  if (configChanged && !playlistChanged) {
+  const isConfigChanged = config.selection !== previous.configSelection;
+  const isPlaylistChanged = playlist.selection !== previous.playlistSelection;
+  if (isConfigChanged && !isPlaylistChanged) {
     return 'config';
   }
-  if (playlistChanged && !configChanged) {
+  if (isPlaylistChanged && !isConfigChanged) {
     return 'playlist';
   }
-  if (!configChanged) {
+  if (!isConfigChanged) {
     return previous.source;
   }
   return pickWhenBothChanged(config, playlist);
@@ -69,8 +69,8 @@ function nextObservation(prior, key, config, playlist) {
 }
 
 function resolveSelection(key, config, playlist) {
-  const current = nextObservation(lastSelection, key, config, playlist);
-  lastSelection = current;
+  const current = nextObservation(selectionState.last, key, config, playlist);
+  selectionState.last = current;
   return current.source === 'playlist'
     ? (current.playlistSelection ?? current.configSelection)
     : (current.configSelection ?? current.playlistSelection);

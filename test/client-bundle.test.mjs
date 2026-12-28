@@ -94,17 +94,21 @@ function createSandbox(registrations, document) {
           }),
       }),
   };
-  Object.defineProperty(sandbox, '__ModuleLoader__', {
-    enumerable: true,
-    value: {
-      load(definition) {
-        registrations.push(definition);
+  Object.defineProperties(sandbox, {
+    // biome-ignore lint/style/useNamingConvention: browser global consumed by the bundle
+    __ModuleLoader__: {
+      enumerable: true,
+      value: {
+        load(definition) {
+          registrations.push(definition);
+        },
       },
     },
-  });
-  Object.defineProperty(sandbox, 'AbortController', {
-    enumerable: true,
-    value: AbortController,
+    // biome-ignore lint/style/useNamingConvention: browser global constructor
+    AbortController: {
+      enumerable: true,
+      value: AbortController,
+    },
   });
   sandbox.window = sandbox;
   sandbox.globalThis = sandbox;
@@ -140,8 +144,8 @@ async function loadBuiltPlugin() {
 
 function createReact() {
   const react = {
-    createElement(type, props, ...children) {
-      return { type, props: props || {}, children };
+    createElement(type, props = {}, ...children) {
+      return { type, props, children };
     },
     useEffect() {
       return null;

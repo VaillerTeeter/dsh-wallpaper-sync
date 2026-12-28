@@ -11,7 +11,7 @@ import {
 } from '../config.js';
 import { detectMime } from '../media/imageFormat.js';
 
-import { makeVersion, writeAtomic } from './atomic.js';
+import { ignoreFailure, makeVersion, writeAtomic } from './atomic.js';
 import { readDesktopMeta } from './records.js';
 
 async function optionalStat(file) {
@@ -39,10 +39,7 @@ async function optionalRead(file) {
 }
 
 function isCandidateFile(info) {
-  if (!info?.isFile()) {
-    return false;
-  }
-  return info.size > 0 && info.size <= MAX_DESKTOP_BYTES;
+  return Boolean(info?.isFile()) && info.size > 0 && info.size <= MAX_DESKTOP_BYTES;
 }
 
 function hasValidImageLength(bytes) {
@@ -122,20 +119,20 @@ async function persistSnapshot(existing, data, mime) {
   try {
     await writeAtomic(desktopMetaPath(), JSON.stringify(meta));
   } catch (error) {
-    await rm(destination, { force: true }).catch(() => null);
+    await ignoreFailure(rm(destination, { force: true }));
     throw error;
   }
   if (existing !== null && existing.version !== meta.version) {
-    await rm(desktopImagePath(existing), { force: true }).catch(() => null);
+    await ignoreFailure(rm(desktopImagePath(existing), { force: true }));
   }
   return meta;
 }
 
 /**
- * Keep a versioned snapshot of the static desktop wallpaper. Polling is cheap
- * when nothing changed: only mtime and size are inspected, not the bytes.
- * @returns {Promise<object | null>} Current snapshot metadata, or null when unavailable.
- */
+Keep a versioned snapshot of the static desktop wallpaper. Polling is cheap
+when nothing changed: only mtime and size are inspected, not the bytes.
+@returns {Promise<object | null>} Current snapshot metadata, or null when unavailable.
+*/
 export async function ensureDesktopSnapshot() {
   const existing = await readDesktopMeta();
   const source = desktopSourcePath();
@@ -154,21 +151,18 @@ export async function ensureDesktopSnapshot() {
     return refreshExistingSnapshot(existing, data);
   }
   const mime = detectMime(data.bytes);
-  if (mime === null) {
-    return existing;
-  }
-  return persistSnapshot(existing, data, mime);
+  return mime === null ? existing : persistSnapshot(existing, data, mime);
 }
 
 export async function removeDesktopSnapshot() {
-  let existing = null;
+  let existing;
   try {
     existing = await readDesktopMeta();
   } catch {
     existing = null;
   }
   if (existing !== null) {
-    await rm(desktopImagePath(existing), { force: true }).catch(() => null);
+    await ignoreFailure(rm(desktopImagePath(existing), { force: true }));
   }
   await rm(desktopMetaPath(), { force: true });
   let names;
@@ -182,8 +176,10 @@ export async function removeDesktopSnapshot() {
     throw error;
   }
   for (const name of names) {
-    if (name.startsWith('desktop-wallpaper-')) {
-      await rm(path.join(storageDirectory(), name), { force: true }).catch(() => null);
+    if (!name.startsWith('desktop-wallpaper-')) {
+      continue;
     }
+    const file = path.join(storageDirectory(), name);
+    await ignoreFailure(rm(file, { force: true }));
   }
 }

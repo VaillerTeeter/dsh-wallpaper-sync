@@ -21,10 +21,10 @@ function isEngineRecord(raw) {
 }
 
 /**
- * Normalize the active WPE descriptor while only trusting URLs under its asset base.
- * @param {unknown} raw - Raw engine descriptor from the Host.
- * @returns {object | null} Normalized engine descriptor, or null when invalid.
- */
+Normalize the active WPE descriptor while only trusting URLs under its asset base.
+@param {unknown} raw - Raw engine descriptor from the Host.
+@returns {object | null} Normalized engine descriptor, or null when invalid.
+*/
 export function normalizeEngine(raw) {
   if (!isEngineRecord(raw)) {
     return null;

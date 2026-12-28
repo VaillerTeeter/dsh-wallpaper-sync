@@ -1,12 +1,12 @@
 /**
- * Read-only Wallpaper Engine discovery.
- *
- * Nothing in the user's Wallpaper Engine installation is modified. Discovery
- * starts from Steam's registry path, then follows libraryfolders.vdf so a
- * second library or another machine works without hard-coded D:\ paths.
- * DSH_WPE_INSTALL_DIR / DSH_WPE_STEAM_ROOT / DSH_WPE_WORKSHOP_ROOTS may be used
- * as explicit overrides for unusual or portable setups.
- */
+Read-only Wallpaper Engine discovery.
+
+Nothing in the user's Wallpaper Engine installation is modified. Discovery
+starts from Steam's registry path, then follows libraryfolders.vdf so a
+second library or another machine works without hard-coded D:\ paths.
+DSH_WPE_INSTALL_DIR / DSH_WPE_STEAM_ROOT / DSH_WPE_WORKSHOP_ROOTS may be used
+as explicit overrides for unusual or portable setups.
+*/
 import { execFile } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -19,13 +19,10 @@ const execFileAsync = promisify(execFile);
 const WE_APP_ID = '431960';
 const DISCOVERY_TTL_MS = 30_000;
 
-let discoveryCache = null;
+const discoveryCache = { current: null };
 
 function registryValuePattern(value) {
-  if (value === 'SteamPath') {
-    return /steampath\s+reg_sz\s+(.+)/i;
-  }
-  return /installpath\s+reg_sz\s+(.+)/i;
+  return value === 'SteamPath' ? /steampath\s+reg_sz\s+(.+)/i : /installpath\s+reg_sz\s+(.+)/i;
 }
 
 async function steamFromRegistry(env) {
@@ -159,13 +156,10 @@ function installCandidates(overrideInstall, libraryDirs) {
 
 async function looksLikeInstallation(dir) {
   const hasConfig = await isFile(path.join(dir, 'config.json'));
-  if (!hasConfig) {
-    return false;
-  }
-  return (
-    (await isDirectory(path.join(dir, 'projects'))) ||
-    (await isFile(path.join(dir, 'wallpaper64.exe')))
-  );
+  return hasConfig
+    ? (await isDirectory(path.join(dir, 'projects'))) ||
+        (await isFile(path.join(dir, 'wallpaper64.exe')))
+    : false;
 }
 
 async function findInstallDir(overrideInstall, libraryDirs) {
@@ -197,10 +191,11 @@ function discoveryCacheKey(env) {
 }
 
 function freshDiscoveryCache(key) {
-  if (discoveryCache === null || discoveryCache.key !== key) {
+  const cached = discoveryCache.current;
+  if (cached === null || cached.key !== key) {
     return null;
   }
-  return Date.now() - discoveryCache.at < DISCOVERY_TTL_MS ? discoveryCache.value : null;
+  return Date.now() - cached.at < DISCOVERY_TTL_MS ? cached.value : null;
 }
 
 export async function discoverWallpaperEngine({ env = process.env, force = false } = {}) {
@@ -212,6 +207,6 @@ export async function discoverWallpaperEngine({ env = process.env, force = false
     }
   }
   const value = await discoverUncached(env);
-  discoveryCache = { key, at: Date.now(), value };
+  discoveryCache.current = { key, at: Date.now(), value };
   return value;
 }

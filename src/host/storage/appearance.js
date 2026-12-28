@@ -31,10 +31,7 @@ function parseAppearanceObject(source) {
   } catch {
     return null;
   }
-  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    return null;
-  }
-  return parsed;
+  return parsed === null || typeof parsed !== 'object' || Array.isArray(parsed) ? null : parsed;
 }
 
 function normalizedOpacity(parsed) {
@@ -42,7 +39,7 @@ function normalizedOpacity(parsed) {
     return parsed.opacity;
   }
   if (
-    Number.isInteger(parsed.transparency) &&
+    Number.isSafeInteger(parsed.transparency) &&
     parsed.transparency >= 10 &&
     parsed.transparency <= 70
   ) {

@@ -1,13 +1,13 @@
 /**
- * Host half of the Background image bundle.
- *
- * Keeps an optional custom wallpaper and two follow modes in this computer's
- * DSH storage: following the Windows desktop wallpaper, or syncing the active
- * Wallpaper Engine item. Wallpaper Engine scenes, videos and web walls are
- * rendered from read-only local copies in the browser; Windows' own static
- * transcoded wallpaper is the fallback while loading or when unavailable. No
- * other plugin state or configuration is touched.
- */
+Host half of the Background image bundle.
+
+Keeps an optional custom wallpaper and two follow modes in this computer's
+DSH storage: following the Windows desktop wallpaper, or syncing the active
+Wallpaper Engine item. Wallpaper Engine scenes, videos and web walls are
+rendered from read-only local copies in the browser; Windows' own static
+transcoded wallpaper is the fallback while loading or when unavailable. No
+other plugin state or configuration is touched.
+*/
 import {
   APPEARANCE_PATH,
   DESKTOP_IMAGE_PATH,
@@ -97,11 +97,11 @@ function registerRoutes(ctx, routes) {
 }
 
 /**
- * Mount the wallpaper routes. The browser half reads state, uploads a custom
- * image, follows the static Windows desktop wallpaper, selects the dedicated
- * Wallpaper Engine sync mode, serves a stored image, or deletes the background.
- * @param {object} ctx - Plugin context providing webServer.
- */
+Mount the wallpaper routes. The browser half reads state, uploads a custom
+image, follows the static Windows desktop wallpaper, selects the dedicated
+Wallpaper Engine sync mode, serves a stored image, or deletes the background.
+@param {object} ctx - Plugin context providing webServer.
+*/
 export function apply(ctx) {
   const enqueue = createQueue();
   const eventStreams = new Set();

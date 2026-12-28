@@ -142,10 +142,10 @@ async function checkSource(stream, source) {
     // eslint-disable-next-line security/detect-non-literal-fs-filename -- stats the trusted Windows desktop wallpaper source
     const info = await stat(source);
     if (info.mtimeMs !== stream.lastMtimeMs || info.size !== stream.lastSize) {
-      const initialObservation = stream.lastMtimeMs === null && stream.lastSize === null;
+      const isInitialObservation = stream.lastMtimeMs === null && stream.lastSize === null;
       stream.lastMtimeMs = info.mtimeMs;
       stream.lastSize = info.size;
-      if (!initialObservation) {
+      if (!isInitialObservation) {
         scheduleNotify(stream, 30);
       }
     }
@@ -175,14 +175,14 @@ function startKeepAlive(stream) {
 }
 
 /**
- * Long-lived Server-Sent Events stream for desktop wallpaper changes. The
- * directory watcher normally wakes the client within a fraction of a second;
- * a stat fallback catches missed events, and the client keeps its own fast
- * polling fallback for reconnects.
- * @param {object} root0 - Handler dependencies.
- * @param {Set<Function>} root0.eventStreams - Active stream cleanup callbacks.
- * @returns {Function} Request handler for the SSE endpoint.
- */
+Long-lived Server-Sent Events stream for desktop wallpaper changes. The
+directory watcher normally wakes the client within a fraction of a second;
+a stat fallback catches missed events, and the client keeps its own fast
+polling fallback for reconnects.
+@param {object} root0 - Handler dependencies.
+@param {Set<() => void>} root0.eventStreams - Active stream cleanup callbacks.
+@returns {(req: object, res: object, peer: object) => void} Request handler for the SSE endpoint.
+*/
 export function createEventsHandler({ eventStreams }) {
   return (req, res, peer) => {
     if (!isOwner(peer)) {

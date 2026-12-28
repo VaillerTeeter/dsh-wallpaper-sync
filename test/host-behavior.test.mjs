@@ -46,10 +46,9 @@ async function dispatchRequest(routes, req, res) {
       res.end('no test route');
       return;
     }
-    const peer =
-      req.headers['x-test-anonymous'] === '1'
-        ? { principal: { kind: 'guest' } }
-        : { principal: { kind: 'owner' } };
+    const peer = {
+      principal: { kind: req.headers['x-test-anonymous'] === '1' ? 'guest' : 'owner' },
+    };
     await route.handler(req, res, peer);
   } catch {
     if (!res.headersSent) {
@@ -99,7 +98,9 @@ async function cleanupHarness(harness) {
     try {
       cleanup();
     } catch {
-      /* best effort test teardown */
+      /*
+      best effort test teardown
+      */
     }
   }
   if (harness.previousDshHome === undefined) {

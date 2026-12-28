@@ -3,7 +3,9 @@ import { ACCEPTED_IMAGE_TYPES } from '../shared/limits.js';
 export const PLUGIN_ID = 'dsh-wallpaper-sync';
 export const NS = 'backgroundSkin';
 export const DESKTOP_POLL_MS = 1000;
-/** The in-scope surrounding bars and right sidebar are this many points more solid. */
+/**
+The in-scope surrounding bars and right sidebar are this many points more solid.
+*/
 export const REGION_OPACITY_OFFSET = 10;
 export const ACRYLIC_FILTER = 'blur(24px) saturate(1.25)';
 // Sticky table headers need a nearly solid tint so scrolling rows do not

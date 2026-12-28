@@ -1,4 +1,6 @@
-/** HTTP routes shared by the Host handlers and the browser client. */
+/**
+HTTP routes shared by the Host handlers and the browser client.
+*/
 export const API_PREFIX = '/api/background-skin';
 export const STATE_PATH = `${API_PREFIX}/state`;
 export const IMAGE_PATH = `${API_PREFIX}/image`;
