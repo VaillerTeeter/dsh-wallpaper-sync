@@ -116,7 +116,7 @@
 
 ## JavaScript 代码检查说明
 
-`js-lint` 使用 Node.js 22，通过 `npm ci` 安装 `package.json` 中的 ESLint 9、Prettier 3 及配置引用的插件，对 `*.js / *.jsx / *.mjs / *.cjs` 执行两层检查。
+`js-lint` 使用 Node.js 22，通过 `npm ci` 安装 `package.json` 中的 ESLint 10、Prettier 3 及配置引用的插件，对 `*.js / *.jsx / *.mjs / *.cjs` 执行两层检查。
 
 - 排除：`.github/`、`.lintrc/`、`.git/`、`node_modules/`、`coverage/`、`lib/`、`vendor/`、`test/.tmp-*`
 - Prettier 仅检查格式；ESLint 以 `--max-warnings 0` 运行，任何 warning 或 error 都会失败
@@ -139,7 +139,7 @@
 
 ### ESLint
 
-配置：[eslint.config.js](../../../.lintrc/frontend/javascript/eslint.config.js)（ESLint 9 flat config）
+配置：[eslint.config.js](../../../.lintrc/frontend/javascript/eslint.config.js)（ESLint 10 flat config）
 
 - 语言选项：ES2022、ESM 模块并启用 JSX 解析（`ecmaFeatures.jsx: true`）；全局变量合并 `globals.es2022`、`globals.node`、`globals.browser`
 - 继承：`@eslint/js` 的 `recommended`、`eslint-plugin-import` 的 `flatConfigs.recommended`、`eslint-plugin-unicorn` 的 `flat/recommended`、`eslint-plugin-sonarjs` 的 `recommended`、`eslint-plugin-security` 的 `recommended`、`eslint-plugin-promise` 的 `flat/recommended`、`eslint-plugin-n` 的 `flat/recommended`、`eslint-plugin-jsdoc` 的 `flat/recommended`

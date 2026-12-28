@@ -80,7 +80,7 @@
     "editor.formatOnSave": true
   },
 
-  // ESLint — 指向非标准路径的 flat config 配置文件（eslint@9）
+  // ESLint — 指向非标准路径的 flat config 配置文件（eslint@10）
   "eslint.useFlatConfig": true,
   "eslint.options": {
     "overrideConfigFile": ".lintrc/frontend/javascript/eslint.config.js"
