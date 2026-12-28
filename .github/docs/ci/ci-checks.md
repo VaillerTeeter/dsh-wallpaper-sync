@@ -37,7 +37,7 @@
 
 ## Markdown Lint
 
-使用 `DavidAnson/markdownlint-cli2-action@v24` 检查全部 `**/*.md`，先复制 `.lintrc/docs/markdown/.markdownlint.json` 为工作目录的 `.markdownlint.json`。
+使用 `DavidAnson/markdownlint-cli2-action@v25` 检查全部 `**/*.md`，先复制 `.lintrc/docs/markdown/.markdownlint.json` 为工作目录的 `.markdownlint.json`。
 
 | 规则 | 配置 | 说明 |
 | --- | --- | --- |
@@ -93,11 +93,11 @@
 
 ### SAST（Semgrep）
 
-- 环境：Python 3.12，安装最新版 Semgrep
-- 配置：[.semgrep.yml](../../../.lintrc/security/.semgrep.yml)，包含 15 条 JavaScript/TypeScript 专项规则
+- 环境：Python 3.12，通过 `requirements.txt` 安装固定版本 Semgrep（当前为 `1.190.0`）
+- 配置：[.semgrep.yml](../../../.lintrc/security/.semgrep.yml)，包含 17 条自定义规则（以 JavaScript/TypeScript 为主，部分同时覆盖 Python、Java、Go、Ruby 等语言）
 - 同时启用社区规则集：`p/owasp-top-ten`、`p/secrets`、`p/security-audit`、`p/r2c-security-audit`、`p/jwt`、`p/xss`
 - 排除：`.lintrc/`、`lib/`、`vendor/`、`node_modules/`、`dist/`、`*.lock`、`*.sum`
-- 使用 `--error`：发现任何匹配即失败，不忽略退出码
+- 使用 `--exclude-rule yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag` 显式放行由 Dependabot 管理的 Action tag（如 `actions/checkout@v7`），该规则之外仍按 `--error` 运行：发现匹配即失败，不忽略退出码
 
 ### Dependency Vulnerability Scan（Trivy）
 
@@ -204,7 +204,7 @@ ESLint、Prettier 均为严格校验；当前源码即使存在风格或复杂�
 
 ## Commitlint 提交信息检查说明
 
-仅在 `pull_request` 事件运行，使用 `@commitlint/cli@19.6.0`、`@commitlint/config-conventional@19.6.0` 与 `conventional-changelog-conventionalcommits@8.0.0` 检查 PR 中每个新提交。
+仅在 `pull_request` 事件运行，使用 `@commitlint/cli@21.3.0`、`@commitlint/config-conventional@19.8.1` 与 `conventional-changelog-conventionalcommits@10.4.1` 检查 PR 中每个新提交。
 
 配置：[.commitlintrc.cjs](../../../.lintrc/git/.commitlintrc.cjs)
 
@@ -219,7 +219,7 @@ ESLint、Prettier 均为严格校验；当前源码即使存在风格或复杂�
 
 ## CSpell 拼写检查说明
 
-使用 `cspell@8.17.1` 检查全仓库文本：
+使用 `cspell@8.19.4` 检查全仓库文本：
 
 ```bash
 cspell lint --config .lintrc/general/cspell.json --no-progress --no-summary --gitignore --exclude ".lintrc/**" "**"
@@ -227,11 +227,11 @@ cspell lint --config .lintrc/general/cspell.json --no-progress --no-summary --gi
 
 配置：[cspell.json](../../../.lintrc/general/cspell.json)
 
-- **`words` 当前为空数组 `[]`**，不预置任何项目专有词；后续按 CI 实际报错补充
+- **顶层 `words` 当前包含 596 个词条**，收录项目、工具和 vendor 相关专有词；`**/*.{md,mdx}` 的 override 将 `words` 与 `flagWords` 设为 `[]`，并通过 `ignoreWords` 忽略文档中的示例拼写错误
 - 保留 `flagWords` 常见拼写错误列表（`hte`、`teh`、`recieve`、`occured` 等）
 - `reportUnknownWords: true`、`minWordLength: 4`、`maxNumberOfProblems: 50`
 - 词典：`en_US`、`companies`、`softwareTerms`、`misc`、`filetypes`、`fonts`、`html`、`css`、`typescript`、`node`、`npm`、`bash`、`git`、`markdown`
-- 额外忽略：`node_modules`、`.git/**`、`dist`、`build`、`coverage`、`lib`、`vendor`、`*.min.js`、`*.min.css`、`yarn.lock`、`package-lock.json`、`pnpm-lock.yaml`、`*.lock`、`CHANGELOG.md`、`LICENSE`
+- 忽略配置：`ignorePaths` 只有 `.git/**` 与 `node_modules`，同时启用 `useGitignore: true` 并配合命令行的 `--gitignore`；命令再通过 `--exclude ".lintrc/**"` 排除 lint 配置目录。`lib`、`vendor` 等生成或第三方文件也参与拼写检查，不做整体豁免
 
 ## ls-lint 文件命名检查说明
 
