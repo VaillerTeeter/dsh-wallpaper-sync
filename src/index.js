@@ -14,6 +14,10 @@ export function apply(ctx) {
 }
 
 export const inject = [...pluginInject];
+
+/**
+@public
+*/
 export const {
   DEFAULT_ACRYLIC,
   DEFAULT_APPEARANCE,
@@ -29,6 +33,10 @@ export const {
   isValidOpacity,
   pickAppearance,
 } = appearanceApi;
+
+/**
+@public
+*/
 export const {
   APPEARANCE_PATH,
   DESKTOP_IMAGE_PATH,
@@ -42,4 +50,8 @@ export const {
   WALLPAPER_ENGINE_VENDOR_PATH,
 } = endpointApi;
 export const API_PREFIX = String(apiPrefixValue);
+
+/**
+@public
+*/
 export const { ACCEPTED_IMAGE_TYPES, MAX_DESKTOP_BYTES, MAX_IMAGE_BYTES } = limitsApi;
