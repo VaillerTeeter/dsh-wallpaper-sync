@@ -52,8 +52,9 @@ It is not a multi-language example collection.
   runtime.
 - **CI is strict.** The lint workflow runs 17 checks plus `all-checks`; see
   [CI checks](./.github/docs/ci/ci-checks.md). Fix code or docs instead of
-  weakening `.lintrc`. `cspell.words` is intentionally empty; only add terms
-  confirmed by actual CI failures.
+  weakening `.lintrc`. The top-level `cspell.words` list holds project,
+  tooling, and vendor identifiers; add terms as needed for real spelling
+  failures.
 
 ## Directory Structure
 
@@ -108,7 +109,7 @@ dsh-wallpaper-sync/
 │  ├─ general/
 │  │  ├─ .ls-lint.yml  # ls-lint file and directory naming rules.
 │  │  ├─ .yamllint.yml  # yamllint rules used by both YAML CI jobs.
-│  │  └─ cspell.json  # CSpell configuration; words is intentionally empty and terms are added from actual CI failures.
+│  │  └─ cspell.json  # CSpell configuration: project/tooling word list, Markdown overrides, and gitignore-based ignores.
 │  ├─ git/
 │  │  └─ .commitlintrc.cjs  # Commitlint Conventional Commits rules, including strict 100-character line limits.
 │  └─ security/
@@ -131,14 +132,13 @@ dsh-wallpaper-sync/
 ├─ src/
 │  ├─ index.js  # Host entry: exports inject, apply, and shared constants.
 │  ├─ client/
-│  │  ├─ constants.js  # Client constants and re-exports of shared constants.
+│  │  ├─ constants.js  # Client constants, including the accepted-type set derived from shared limits.
 │  │  ├─ index.js  # Loader adapter; the only module that calls window.__ModuleLoader__.load.
 │  │  ├─ plugin.js  # Browser apply: registers i18n, styles, slots, sync, and visual layers.
 │  │  ├─ runtime.js  # React runtime injected by DSH via require("react").
 │  │  ├─ i18n/
 │  │  │  ├─ en.js  # English settings-page strings.
 │  │  │  ├─ engineTypes.js  # Mapping from WPE project types to i18n keys.
-│  │  │  ├─ index.js  # i18n exports and lookup entry.
 │  │  │  └─ zh.js  # Chinese settings-page strings.
 │  │  ├─ model/
 │  │  │  ├─ appearance.js  # Pure normalization of appearance values.
@@ -195,9 +195,8 @@ dsh-wallpaper-sync/
 │     ├─ active.js  # Reads the currently active Wallpaper Engine wallpaper.
 │     ├─ assets.js  # Authenticated workshop asset serving with Range, realpath escape checks, and CSP.
 │     ├─ discovery.js  # Steam registry/library discovery, environment overrides, and discovery cache.
-│     ├─ index.js  # Public facade of the WPE module.
 │     ├─ inventory.js  # Builds WPE project inventory statistics.
-│     ├─ paths.js  # File/directory probing, safe relative paths, and extension helpers.
+│     ├─ paths.js  # File/directory/JSON probing, path deduplication, env-list parsing, and safe relative paths.
 │     ├─ profiles.js  # Selects the user profile, reads selectedwallpapers, and locates project directories.
 │     ├─ playlist.js  # Read-only parser for WPE's bin/playliststate.bin, which records the active playlist-rotated wallpaper.
 │     ├─ projects.js  # Project type detection, main file/preset image selection, public descriptors, and lookup by id.
