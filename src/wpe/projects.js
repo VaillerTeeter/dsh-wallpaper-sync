@@ -60,7 +60,7 @@ async function collectPresetImages(current, relative, depth, names) {
   } catch {
     return;
   }
-  for (const entry of entries.sort((a, b) =>
+  for (const entry of entries.toSorted((a, b) =>
     a.name.localeCompare(b.name, undefined, { numeric: true }),
   )) {
     if (skipPresetEntry(entry, names)) {
@@ -209,10 +209,10 @@ function resolvePreview(dir, raw) {
 }
 
 function workshopProjectId(dir, env) {
-  const workshopRoot = env.workshopRoots.find(
+  const inWorkshop = env.workshopRoots.some(
     (root) => path.dirname(dir).toLowerCase() === root.toLowerCase(),
   );
-  if (workshopRoot && /^\d+$/.test(path.basename(dir))) {
+  if (inWorkshop && /^\d+$/.test(path.basename(dir))) {
     return path.basename(dir);
   }
   return null;

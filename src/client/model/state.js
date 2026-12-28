@@ -2,6 +2,9 @@ import { normalizeAppearance } from './appearance.js';
 import { normalizeEngine } from './engine.js';
 import { normalizeImage } from './image.js';
 
+const BUSY_PHASES = new Set(['saving', 'clearing', 'following', 'unfollowing']);
+const UNSUPPORTED_ERROR_CODES = new Set(['unsupported-format', 'empty-image', 'invalid-image']);
+
 function parseImage(payload) {
   if (payload.image === null || payload.image === undefined) {
     return null;
@@ -42,9 +45,7 @@ export function parsePayload(payload) {
 }
 
 export function isBusyPhase(phase) {
-  return (
-    phase === 'saving' || phase === 'clearing' || phase === 'following' || phase === 'unfollowing'
-  );
+  return BUSY_PHASES.has(phase);
 }
 
 export function errorKey(error, fallback) {
@@ -55,7 +56,7 @@ export function errorKey(error, fallback) {
   if (code === 'animated-image') {
     return 'animated';
   }
-  if (code === 'unsupported-format' || code === 'empty-image' || code === 'invalid-image') {
+  if (UNSUPPORTED_ERROR_CODES.has(code)) {
     return 'unsupported';
   }
   return fallback;

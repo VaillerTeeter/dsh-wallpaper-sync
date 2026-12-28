@@ -32,11 +32,11 @@ async function steamFromRegistry(env) {
   if (process.platform !== 'win32') {
     return null;
   }
-  const reg = path.join(env.SystemRoot || 'C:\\Windows', 'System32', 'reg.exe');
+  const reg = path.join(env.SystemRoot || String.raw`C:\Windows`, 'System32', 'reg.exe');
   const probes = [
-    { key: 'HKCU\\Software\\Valve\\Steam', value: 'SteamPath' },
-    { key: 'HKLM\\SOFTWARE\\WOW6432Node\\Valve\\Steam', value: 'InstallPath' },
-    { key: 'HKLM\\SOFTWARE\\Valve\\Steam', value: 'InstallPath' },
+    { key: String.raw`HKCU\Software\Valve\Steam`, value: 'SteamPath' },
+    { key: String.raw`HKLM\SOFTWARE\WOW6432Node\Valve\Steam`, value: 'InstallPath' },
+    { key: String.raw`HKLM\SOFTWARE\Valve\Steam`, value: 'InstallPath' },
   ];
   for (const probe of probes) {
     try {
@@ -65,22 +65,38 @@ async function pathsFromLibraryFolders(vdfFile) {
     return [];
   }
   const out = [];
-  const re = /^\s*"path"\s+"([^"]+)"\s*$/gm;
-  for (let match = re.exec(text); match !== null; match = re.exec(text)) {
-    out.push(path.normalize(match[1].replaceAll('\\\\', '\\')));
+  for (const line of text.toString('utf8').split('\n')) {
+    const value = vdfPathValue(line);
+    if (value !== null) {
+      out.push(path.normalize(value.replaceAll('\\\\', '\\')));
+    }
   }
   return out;
+}
+
+function vdfPathValue(line) {
+  const prefix = '"path"';
+  const trimmed = line.trim();
+  if (!trimmed.startsWith(prefix)) {
+    return null;
+  }
+  const valuePart = trimmed.slice(prefix.length).trim();
+  if (valuePart.length < 3 || !valuePart.startsWith('"') || !valuePart.endsWith('"')) {
+    return null;
+  }
+  const value = valuePart.slice(1, -1);
+  return value.includes('"') ? null : value;
 }
 
 function defaultSteamProbes() {
   if (process.platform === 'win32') {
     return [
-      'C:\\Program Files (x86)\\Steam',
-      'C:\\Program Files\\Steam',
-      'D:\\SteamLibrary',
-      'D:\\Steam',
-      'E:\\SteamLibrary',
-      'E:\\Steam',
+      String.raw`C:\Program Files (x86)\Steam`,
+      String.raw`C:\Program Files\Steam`,
+      String.raw`D:\SteamLibrary`,
+      String.raw`D:\Steam`,
+      String.raw`E:\SteamLibrary`,
+      String.raw`E:\Steam`,
     ];
   }
   if (process.platform === 'darwin') {
@@ -172,19 +188,28 @@ async function discoverUncached(env) {
   return { installDir, libraryDirs, workshopRoots };
 }
 
-export async function discoverWallpaperEngine({ env = process.env, force = false } = {}) {
-  const key = JSON.stringify([
+function discoveryCacheKey(env) {
+  return JSON.stringify([
     env.DSH_WPE_INSTALL_DIR || '',
     env.DSH_WPE_STEAM_ROOT || '',
     env.DSH_WPE_WORKSHOP_ROOTS || '',
   ]);
-  if (
-    !force &&
-    discoveryCache &&
-    discoveryCache.key === key &&
-    Date.now() - discoveryCache.at < DISCOVERY_TTL_MS
-  ) {
-    return discoveryCache.value;
+}
+
+function freshDiscoveryCache(key) {
+  if (discoveryCache === null || discoveryCache.key !== key) {
+    return null;
+  }
+  return Date.now() - discoveryCache.at < DISCOVERY_TTL_MS ? discoveryCache.value : null;
+}
+
+export async function discoverWallpaperEngine({ env = process.env, force = false } = {}) {
+  const key = discoveryCacheKey(env);
+  if (!force) {
+    const cached = freshDiscoveryCache(key);
+    if (cached !== null) {
+      return cached;
+    }
   }
   const value = await discoverUncached(env);
   discoveryCache = { key, at: Date.now(), value };

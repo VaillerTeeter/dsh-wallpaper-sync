@@ -76,24 +76,42 @@ function resolveSelection(key, config, playlist) {
     : (current.configSelection ?? current.playlistSelection);
 }
 
-export async function getActiveWallpaper({ env = process.env, force = false } = {}) {
-  const discovery = await discoverWallpaperEngine({ env, force });
-  const selected = await readProfileAndSelection(discovery, env);
-  const playlist = await readPlaylistState(discovery.installDir, selected.monitor);
-  const key = JSON.stringify([
+function selectionKey(discovery, selected) {
+  return JSON.stringify([
     discovery.installDir || '',
     selected.profileName || '',
     selected.monitor || '',
   ]);
+}
+
+function emptyEngineResult(discovery, selected, monitor, selection) {
+  return {
+    discovery,
+    engine: null,
+    monitor,
+    selection,
+    profileName: selected.profileName,
+  };
+}
+
+function pickMonitor(selected, playlist) {
+  return selected.monitor ?? playlist?.monitor ?? null;
+}
+
+export async function getActiveWallpaper({ env = process.env, force = false } = {}) {
+  const discovery = await discoverWallpaperEngine({ env, force });
+  const selected = await readProfileAndSelection(discovery, env);
+  const playlist = await readPlaylistState(discovery.installDir, selected.monitor);
+  const key = selectionKey(discovery, selected);
   const config = { selection: selected.selection, mtimeMs: selected.configMtimeMs };
   const selection = resolveSelection(key, config, playlist);
-  const monitor = selected.monitor ?? playlist?.monitor ?? null;
+  const monitor = pickMonitor(selected, playlist);
   if (!selection) {
-    return { discovery, engine: null, monitor, selection: null, profileName: selected.profileName };
+    return emptyEngineResult(discovery, selected, monitor, null);
   }
   const dir = await findProjectDir(discovery, selection);
   if (!dir) {
-    return { discovery, engine: null, monitor, selection, profileName: selected.profileName };
+    return emptyEngineResult(discovery, selected, monitor, selection);
   }
   const project = await inspectProject(dir, 'active', { ...discovery, env });
   return {
