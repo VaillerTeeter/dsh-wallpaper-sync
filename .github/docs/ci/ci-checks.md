@@ -163,7 +163,7 @@ ESLint、Prettier 均为严格校验；当前源码即使存在风格或复杂�
 
 ## Biome 代码检查说明
 
-使用 `@biomejs/biome@2.6.11` 运行 `biome check --config-path .lintrc/frontend/biome.json --diagnostic-level=warn .`。配置已迁移到 Biome 2 schema，保持严格的统一 lint + 格式化，不关闭 formatter、import 排序或 linter。
+使用 `@biomejs/biome@2.6.12` 运行 `biome check --config-path .lintrc/frontend/biome.json --diagnostic-level=warn .`。配置已迁移到 Biome 2 schema，保持严格的统一 lint + 格式化，不关闭 formatter、import 排序或 linter。
 
 | 类别 | 配置 |
 | --- | --- |
@@ -177,7 +177,7 @@ ESLint、Prettier 均为严格校验；当前源码即使存在风格或复杂�
 
 ## Knip 死代码检测说明
 
-使用 `devDependencies` 中固定版本的 `knip@6.59.0` 检查未使用文件、依赖、导出、未解析导入、重复导出等；配置中全部规则均为 `error`，且 `includeEntryExports: true`。`src/index.js` 的公共入口导出通过 JSDoc `@public` 显式标记，Knip 据此保留公开 API，不使用文件级忽略规则。Knip 由 Dependabot 提示升级，不兼容的大版本会先经过 CI 验证。
+使用 `devDependencies` 中固定版本的 `knip@6.59.0` 检查未使用文件、依赖、导出、未解析导入、重复导出等；`knip.json` 的 `rules` 中显式列出的规则均为 `error`（未列出的 issue 类型沿用 Knip 默认级别，其中 `cycles` 默认为 `warn`），且 `includeEntryExports: true`。`src/index.js` 中仅三组兼容性重导出的公共常量通过 JSDoc `@public` 显式标记为公开 API，Knip 据此保留这些导出，不使用文件级忽略规则。Knip 由 Dependabot 提示升级，不兼容的大版本会先经过 CI 验证。
 
 配置：[knip.json](../../../.lintrc/frontend/knip.json)
 
@@ -186,7 +186,7 @@ ESLint、Prettier 均为严格校验；当前源码即使存在风格或复杂�
 | 入口 | `src/index.js`、`src/client/index.js`、`scripts/build-client.mjs`、`test/**/*.mjs` |
 | 分析范围 | `src/**/*.js`、`scripts/**/*.mjs`、`test/**/*.mjs` |
 | 忽略路径 | `.github/**`、`.lintrc/**`、`.vscode/**`、`node_modules/**`、`lib/**`、`vendor/**`、`dist/**`、`build/**`、`coverage/**`、`test/.tmp-*/**`、`*.config.{js,ts,mjs,cjs}`、`eslint.config.*`、`prettier.config.*` |
-| 公共导出 | `src/index.js` 的公共入口导出通过 JSDoc `@public` 标记为公开 API |
+| 公共导出 | `src/index.js` 中三组兼容性重导出的公共常量通过 JSDoc `@public` 标记为公开 API |
 | 外部注入依赖 | `esbuild` 与各类 lint 工具（仅通过命令或配置调用，不经源码 import）、`react`（由 DSH 客户端模块表注入） |
 
 ## Vale 文档质量检查说明
@@ -204,7 +204,7 @@ ESLint、Prettier 均为严格校验；当前源码即使存在风格或复杂�
 
 ## Commitlint 提交信息检查说明
 
-仅在 `pull_request` 事件运行，使用 `@commitlint/cli@21.3.0`、`@commitlint/config-conventional@19.8.1` 与 `conventional-changelog-conventionalcommits@10.4.1` 检查 PR 中每个新提交。
+仅在 `pull_request` 事件运行，使用 `@commitlint/cli@21.3.0`、`@commitlint/config-conventional@19.8.1` 与 `conventional-changelog-conventionalcommits@10.4.3` 检查 PR 中每个新提交。
 
 配置：[.commitlintrc.cjs](../../../.lintrc/git/.commitlintrc.cjs)
 
