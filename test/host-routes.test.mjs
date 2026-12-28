@@ -12,6 +12,8 @@ import {
   STATE_PATH,
 } from '../src/index.js';
 
+const noop = () => null;
+
 const EFFECT_LABELS = [
   'background-skin: close desktop wallpaper streams',
   'background-skin: state route',
@@ -66,7 +68,7 @@ test('Host apply registers every route with its handler and effect label', () =>
     webServer: {
       register(definition) {
         registrations.push(definition);
-        return () => null;
+        return noop;
       },
     },
   };

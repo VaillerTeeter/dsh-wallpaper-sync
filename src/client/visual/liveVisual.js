@@ -3,9 +3,9 @@ import { WALLPAPER_ENGINE_RENDERER_REVISION } from '../constants.js';
 
 function rendererReady() {
   return (
-    window.WebWallGL &&
-    typeof window.WebWallGL.mount === 'function' &&
-    window.__dshBgskinQuietRenderer === WALLPAPER_ENGINE_RENDERER_REVISION
+    globalThis.WebWallGL &&
+    typeof globalThis.WebWallGL.mount === 'function' &&
+    globalThis.__dshBgskinQuietRenderer === WALLPAPER_ENGINE_RENDERER_REVISION
   );
 }
 
@@ -29,7 +29,7 @@ function destroyProduct(state, value) {
 
 function loadRenderer(state) {
   if (rendererReady()) {
-    return Promise.resolve(window.WebWallGL);
+    return Promise.resolve(globalThis.WebWallGL);
   }
   if (state.rendererPromise !== null) {
     return state.rendererPromise;
@@ -44,7 +44,7 @@ function loadRenderer(state) {
     const script = document.createElement('script');
     const finish = () => {
       if (rendererReady()) {
-        resolve(window.WebWallGL);
+        resolve(globalThis.WebWallGL);
       } else {
         reject(new Error('Patched WebWallGL did not initialize'));
       }

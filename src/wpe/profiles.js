@@ -47,7 +47,7 @@ function profileChoice(found) {
   return { name: found[0], profile: found[1] };
 }
 
-function envUserName(env) {
+function envUsername(env) {
   return env.USERNAME || env.USER || '';
 }
 
@@ -65,7 +65,7 @@ function chooseProfile(config, env) {
   if (explicit) {
     return profileChoice(explicit);
   }
-  const user = findProfile(entries, envUserName(env));
+  const user = findProfile(entries, envUsername(env));
   if (user) {
     return profileChoice(user);
   }
@@ -73,35 +73,64 @@ function chooseProfile(config, env) {
   return profileChoice(withWallpaper ?? entries[0]);
 }
 
+function trailingNumber(value) {
+  let index = value.length;
+  while (index > 0) {
+    const code = value.codePointAt(index - 1);
+    if (code < 48 || code > 57) {
+      break;
+    }
+    index -= 1;
+  }
+  if (index === value.length) {
+    return Number.MAX_SAFE_INTEGER;
+  }
+  return Number(value.slice(index));
+}
+
+function compareMonitorKeys(left, right) {
+  return trailingNumber(left) - trailingNumber(right) || left.localeCompare(right);
+}
+
+function pickMonitor(selected) {
+  const keys = Object.keys(selected).toSorted(compareMonitorKeys);
+  return keys.find((key) => key.toLowerCase() === 'monitor0') || keys[0] || null;
+}
+
+function resolveSelectedPath(selected, monitor) {
+  const entry = Object.entries(selected).find(([name]) => name === monitor)?.[1];
+  const file = entry?.file ?? null;
+  if (typeof file === 'string' && file.trim()) {
+    return path.resolve(file.trim());
+  }
+  return null;
+}
+
+function selectionMap(profile) {
+  const selected = profile?.general?.wallpaperconfig?.selectedwallpapers;
+  return selected && typeof selected === 'object' ? selected : null;
+}
+
+function emptyProfileSelection() {
+  return {
+    config: null,
+    configMtimeMs: null,
+    profileName: null,
+    profile: null,
+    selection: null,
+    monitor: null,
+  };
+}
+
 export async function readProfileAndSelection(discovery, env) {
   if (!discovery.installDir) {
-    return {
-      config: null,
-      configMtimeMs: null,
-      profileName: null,
-      profile: null,
-      selection: null,
-      monitor: null,
-    };
+    return emptyProfileSelection();
   }
   const { config, mtimeMs: configMtimeMs } = await readConfig(discovery.installDir);
   const chosen = chooseProfile(config, env);
-  const selected = chosen.profile?.general?.wallpaperconfig?.selectedwallpapers;
-  let monitor = null;
-  let selection = null;
-  if (selected && typeof selected === 'object') {
-    const keys = Object.keys(selected).sort((a, b) => {
-      const na = Number(/(\d+)$/.exec(a)?.[1] ?? Number.MAX_SAFE_INTEGER);
-      const nb = Number(/(\d+)$/.exec(b)?.[1] ?? Number.MAX_SAFE_INTEGER);
-      return na - nb || a.localeCompare(b);
-    });
-    monitor = keys.find((key) => key.toLowerCase() === 'monitor0') || keys[0] || null;
-    const entry = monitor ? Object.entries(selected).find(([name]) => name === monitor)?.[1] : null;
-    const file = entry?.file ?? null;
-    if (typeof file === 'string' && file.trim()) {
-      selection = path.resolve(file.trim());
-    }
-  }
+  const selected = selectionMap(chosen.profile);
+  const monitor = selected ? pickMonitor(selected) : null;
+  const selection = selected && monitor ? resolveSelectedPath(selected, monitor) : null;
   return {
     config,
     configMtimeMs,

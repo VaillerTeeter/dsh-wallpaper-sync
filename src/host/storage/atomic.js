@@ -1,6 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import { rename, rm, writeFile } from 'node:fs/promises';
 
+const SHARING_ERROR_CODES = new Set(['EPERM', 'EACCES', 'EEXIST']);
+
 export function makeVersion() {
   return `${Date.now().toString(36)}-${randomBytes(6).toString('hex')}`;
 }
@@ -37,7 +39,7 @@ export async function writeAtomic(target, data) {
     // eslint-disable-next-line security/detect-non-literal-fs-filename -- renames the validated target after writing its temporary sibling
     await rename(temporary, target);
   } catch (error) {
-    if (written && (error.code === 'EPERM' || error.code === 'EACCES' || error.code === 'EEXIST')) {
+    if (written && SHARING_ERROR_CODES.has(error.code)) {
       await rm(target, { force: true });
       // eslint-disable-next-line security/detect-non-literal-fs-filename -- retries rename of the validated target after a Windows sharing error
       await rename(temporary, target);

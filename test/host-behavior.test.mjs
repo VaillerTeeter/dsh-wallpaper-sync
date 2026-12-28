@@ -13,6 +13,7 @@ const PNG = Buffer.from(
 );
 const testDir = path.dirname(fileURLToPath(import.meta.url));
 const STORAGE = ['storages', 'background-skin'];
+const noop = () => null;
 
 function registerHost(cleanups) {
   const routes = [];
@@ -27,7 +28,7 @@ function registerHost(cleanups) {
     webServer: {
       register(definition) {
         routes.push(definition);
-        return () => null;
+        return noop;
       },
     },
   });
@@ -94,7 +95,7 @@ async function cleanupHarness(harness) {
   await new Promise((resolve) => {
     harness.server.close(resolve);
   });
-  for (const cleanup of harness.cleanups.reverse()) {
+  for (const cleanup of harness.cleanups.toReversed()) {
     try {
       cleanup();
     } catch {

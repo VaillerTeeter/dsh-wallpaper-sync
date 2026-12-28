@@ -75,7 +75,7 @@ function shouldListenForUpdates(current) {
 function createDesktopSync(store) {
   let source = null;
   let closed = false;
-  const EventSourceClass = eventSourceConstructor(window);
+  const EventSourceClass = eventSourceConstructor(globalThis);
   const closeSource = () => {
     if (source !== null) {
       source.close();

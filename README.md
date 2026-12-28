@@ -84,7 +84,7 @@ npm test        # 先构建，再运行 Host/WPE/客户端模型与 bundle 冒�
 npm pack        # prepack 会自动构建；files 只打包运行所需文件
 ```
 
-Host 端（`src/index.js`、`src/host/`、`src/wpe/`、`src/shared/`）由 Node 直接加载 ESM，改完即可被 DSH 重新组合加载。浏览器端 `src/client/` 是多个源模块，必须经构建合并为唯一的 `lib/client.js`，其中只有入口模块调用 `window.__ModuleLoader__.load`。`package.json` 的 `exports["./client"]` 必须指向这个构建产物，不能改成未打包的源文件。测试和构建脚本不会进入安装包。
+Host 端（`src/index.js`、`src/host/`、`src/wpe/`、`src/shared/`）由 Node 直接加载 ESM，改完即可被 DSH 重新组合加载。浏览器端 `src/client/` 是多个源模块，必须经构建合并为唯一的 `lib/client.js`，其中只有入口模块调用 `globalThis.__ModuleLoader__.load`。`package.json` 的 `exports["./client"]` 必须指向这个构建产物，不能改成未打包的源文件。测试和构建脚本不会进入安装包。
 
 ## CI 检查说明
 

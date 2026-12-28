@@ -35,7 +35,7 @@ It is not a multi-language example collection.
   README in sync.
 - **Never hand-edit `lib/client.js`.** Run `npm run build` after changing
   `src/client/` and include the rebuilt artifact. Only `src/client/index.js`
-  calls `window.__ModuleLoader__.load`, and `package.json` must keep exporting
+  calls `globalThis.__ModuleLoader__.load`, and `package.json` must keep exporting
   `./client` from the bundle.
 - **Preserve the product boundaries.** Custom images are JPG/PNG/WebP only, at
   most 20 MB, detected by content; reject GIF and animated images. Images and
@@ -103,7 +103,7 @@ dsh-wallpaper-sync/
 │  │  ├─ biome.json  # Strict Biome lint/format configuration and ignore rules.
 │  │  ├─ knip.json  # Knip configuration for unused files, dependencies, exports, and dead code.
 │  │  ├─ javascript/
-│  │  │  └─ .eslintrc-js.json  # Strict ESLint configuration for JavaScript sources and tests.
+│  │  │  └─ eslint.config.js  # Strict ESLint 9 flat configuration for JavaScript sources and tests.
 │  │  └─ prettier/
 │  │     └─ .prettierrc  # Prettier formatting configuration shared by JS, JSON, Markdown, and YAML.
 │  ├─ general/
@@ -133,7 +133,7 @@ dsh-wallpaper-sync/
 │  ├─ index.js  # Host entry: exports inject, apply, and shared constants.
 │  ├─ client/
 │  │  ├─ constants.js  # Client constants, including the accepted-type set derived from shared limits.
-│  │  ├─ index.js  # Loader adapter; the only module that calls window.__ModuleLoader__.load.
+│  │  ├─ index.js  # Loader adapter; the only module that calls globalThis.__ModuleLoader__.load.
 │  │  ├─ plugin.js  # Browser apply: registers i18n, styles, slots, sync, and visual layers.
 │  │  ├─ runtime.js  # React runtime injected by DSH via require("react").
 │  │  ├─ i18n/

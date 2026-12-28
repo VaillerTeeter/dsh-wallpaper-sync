@@ -17,7 +17,7 @@
 | --- | --- | --- |
 | `markdown-lint` | Markdown 格式 | markdownlint-cli2；[.markdownlint.json](../../../.lintrc/docs/markdown/.markdownlint.json) |
 | `yaml-lint` | YAML 语法与格式 | action-yamllint；[.yamllint.yml](../../../.lintrc/general/.yamllint.yml) |
-| `js-lint` | JavaScript 格式化与静态分析 | Prettier；[.eslintrc-js.json](../../../.lintrc/frontend/javascript/.eslintrc-js.json) |
+| `js-lint` | JavaScript 格式化与静态分析 | Prettier；[eslint.config.js](../../../.lintrc/frontend/javascript/eslint.config.js) |
 | `json-lint` | JSON 语法与格式 | jsonlint、Prettier |
 | `github-actions-lint` | GitHub Actions 工作流 | actionlint + ShellCheck |
 | `secret-scan` | 密钥与凭据泄露 | Gitleaks；[.gitleaks.toml](../../../.lintrc/security/.gitleaks.toml) |
@@ -116,7 +116,7 @@
 
 ## JavaScript 代码检查说明
 
-`js-lint` 使用 Node.js 22，通过 `npm ci` 安装 `package.json` 中的 ESLint 8、Prettier 3 及配置引用的插件，对 `*.js / *.jsx / *.mjs / *.cjs` 执行两层检查。
+`js-lint` 使用 Node.js 22，通过 `npm ci` 安装 `package.json` 中的 ESLint 9、Prettier 3 及配置引用的插件，对 `*.js / *.jsx / *.mjs / *.cjs` 执行两层检查。
 
 - 排除：`.github/`、`.lintrc/`、`.git/`、`node_modules/`、`coverage/`、`lib/`、`vendor/`、`test/.tmp-*`
 - Prettier 仅检查格式；ESLint 以 `--max-warnings 0` 运行，任何 warning 或 error 都会失败
@@ -139,12 +139,11 @@
 
 ### ESLint
 
-配置：[.eslintrc-js.json](../../../.lintrc/frontend/javascript/.eslintrc-js.json)
+配置：[eslint.config.js](../../../.lintrc/frontend/javascript/eslint.config.js)（ESLint 9 flat config）
 
-- 环境：`es2022`、`node`、`browser`；ESM 模块并启用 JSX 解析（`ecmaFeatures.jsx: true`）
-- Parser：ES2022、ESM 模块
-- 继承：`eslint:recommended`、`plugin:import/recommended`、`plugin:unicorn/recommended`、`plugin:sonarjs/recommended`、`plugin:security/recommended-legacy`、`plugin:promise/recommended`、`plugin:n/recommended`、`plugin:jsdoc/recommended`
-- 插件：`import`、`unicorn`、`sonarjs`、`security`、`promise`、`n`、`jsdoc`
+- 语言选项：ES2022、ESM 模块并启用 JSX 解析（`ecmaFeatures.jsx: true`）；全局变量合并 `globals.es2022`、`globals.node`、`globals.browser`
+- 继承：`@eslint/js` 的 `recommended`、`eslint-plugin-import` 的 `flatConfigs.recommended`、`eslint-plugin-unicorn` 的 `flat/recommended`、`eslint-plugin-sonarjs` 的 `recommended`、`eslint-plugin-security` 的 `recommended`、`eslint-plugin-promise` 的 `flat/recommended`、`eslint-plugin-n` 的 `flat/recommended`、`eslint-plugin-jsdoc` 的 `flat/recommended`
+- 插件：`import`、`unicorn`、`sonarjs`、`security`、`promise`、`n`、`jsdoc`（均通过 flat config 原生加载）
 
 主要严格规则：
 

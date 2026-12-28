@@ -7,7 +7,7 @@ import { configureReact } from './runtime.js';
  * as the only place that registers the lazy factory; the rest of the client
  * is ordinary ESM bundled into this single artifact by scripts/build-client.mjs.
  */
-window.__ModuleLoader__.load({
+globalThis.__ModuleLoader__.load({
   id: PLUGIN_ID,
   factory(require) {
     configureReact(require('react'));

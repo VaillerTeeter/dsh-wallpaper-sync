@@ -29,6 +29,7 @@
   "ignoreDependencies": [
     "@commitlint/cli",
     "@commitlint/config-conventional",
+    "@eslint/js",
     "@prantlf/jsonlint",
     "conventional-changelog-conventionalcommits",
     "esbuild",
@@ -40,6 +41,7 @@
     "eslint-plugin-security",
     "eslint-plugin-sonarjs",
     "eslint-plugin-unicorn",
+    "globals",
     "prettier",
     "react"
   ],
