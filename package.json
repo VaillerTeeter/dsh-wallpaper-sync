@@ -78,9 +78,9 @@
     "eslint-plugin-sonarjs": "^4.2.3",
     "eslint-plugin-unicorn": "^81.0.2",
     "globals": "^17.15.1",
-    "knip": "5.38.0",
+    "knip": "6.59.0",
     "license-checker": "^25.0.1",
     "prettier": "^3.10.3",
-    "typescript": "5.9.3"
+    "typescript": "7.1.2"
   }
 }

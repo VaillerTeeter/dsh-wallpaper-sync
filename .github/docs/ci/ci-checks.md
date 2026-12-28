@@ -177,7 +177,7 @@ ESLint、Prettier 均为严格校验；当前源码即使存在风格或复杂�
 
 ## Knip 死代码检测说明
 
-使用 `devDependencies` 中固定版本的 `knip@5.38.0` 与兼容的 `typescript@5.9.3` 检查未使用文件、依赖、导出、未解析导入、重复导出等；配置中全部规则均为 `error`，且 `includeEntryExports: true`。两者都由 Dependabot 提示升级，不兼容的大版本会先经过 CI 验证。
+使用 `devDependencies` 中固定版本的 `knip@6.59.0` 检查未使用文件、依赖、导出、未解析导入、重复导出等；配置中全部规则均为 `error`，且 `includeEntryExports: true`。`src/index.js` 的公共入口导出通过 JSDoc `@public` 显式标记，Knip 据此保留公开 API，不使用文件级忽略规则。Knip 由 Dependabot 提示升级，不兼容的大版本会先经过 CI 验证。
 
 配置：[knip.json](../../../.lintrc/frontend/knip.json)
 
@@ -186,6 +186,7 @@ ESLint、Prettier 均为严格校验；当前源码即使存在风格或复杂�
 | 入口 | `src/index.js`、`src/client/index.js`、`scripts/build-client.mjs`、`test/**/*.mjs` |
 | 分析范围 | `src/**/*.js`、`scripts/**/*.mjs`、`test/**/*.mjs` |
 | 忽略路径 | `.github/**`、`.lintrc/**`、`.vscode/**`、`node_modules/**`、`lib/**`、`vendor/**`、`dist/**`、`build/**`、`coverage/**`、`test/.tmp-*/**`、`*.config.{js,ts,mjs,cjs}`、`eslint.config.*`、`prettier.config.*` |
+| 公共导出 | `src/index.js` 的公共入口导出通过 JSDoc `@public` 标记为公开 API |
 | 外部注入依赖 | `esbuild` 与各类 lint 工具（仅通过命令或配置调用，不经源码 import）、`react`（由 DSH 客户端模块表注入） |
 
 ## Vale 文档质量检查说明
