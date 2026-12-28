@@ -1,5 +1,5 @@
 import js from '@eslint/js';
-import importPlugin from 'eslint-plugin-import';
+import importXPlugin from 'eslint-plugin-import-x';
 import jsdocPlugin from 'eslint-plugin-jsdoc';
 import nPlugin from 'eslint-plugin-n';
 import promisePlugin from 'eslint-plugin-promise';
@@ -10,8 +10,8 @@ import globals from 'globals';
 
 export default [
   js.configs.recommended,
-  importPlugin.flatConfigs.recommended,
-  unicornPlugin.configs['flat/recommended'],
+  importXPlugin.flatConfigs.recommended,
+  unicornPlugin.configs.recommended,
   sonarjsPlugin.configs.recommended,
   securityPlugin.configs.recommended,
   promisePlugin.configs['flat/recommended'],
@@ -112,13 +112,12 @@ export default [
       'max-nested-callbacks': ['error', 3],
       complexity: ['error', 10],
 
-      'unicorn/prevent-abbreviations': 'off',
+      'unicorn/name-replacements': 'off',
       'unicorn/no-null': 'off',
       'unicorn/filename-case': [
         'error',
         { cases: { kebabCase: true, camelCase: true } },
       ],
-      'unicorn/no-array-for-each': 'off',
       'unicorn/no-array-reduce': 'off',
       'unicorn/prefer-module': 'off',
 
@@ -126,7 +125,7 @@ export default [
       'jsdoc/require-returns-description': 'warn',
       'jsdoc/require-jsdoc': 'off',
 
-      'import/order': [
+      'import-x/order': [
         'error',
         {
           groups: ['builtin', 'external', 'internal', 'parent', 'sibling', 'index'],
@@ -134,10 +133,10 @@ export default [
           alphabetize: { order: 'asc' },
         },
       ],
-      'import/no-cycle': 'error',
-      'import/no-self-import': 'error',
-      'import/no-useless-path-segments': 'error',
-      'import/no-duplicates': 'error',
+      'import-x/no-cycle': 'error',
+      'import-x/no-self-import': 'error',
+      'import-x/no-useless-path-segments': 'error',
+      'import-x/no-duplicates': 'error',
 
       'n/no-unsupported-features/es-syntax': 'off',
       'n/no-missing-require': 'off',

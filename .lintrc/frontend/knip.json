@@ -34,7 +34,7 @@
     "conventional-changelog-conventionalcommits",
     "esbuild",
     "eslint",
-    "eslint-plugin-import",
+    "eslint-plugin-import-x",
     "eslint-plugin-jsdoc",
     "eslint-plugin-n",
     "eslint-plugin-promise",
